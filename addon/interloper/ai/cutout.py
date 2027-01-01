@@ -1085,7 +1085,7 @@ def together(fr, one, two, other, ids, fps, base, share):
                 tip = solid(tip & alike(small, tip, y > .9, (x < .2) & (e < .5) & (anyone < .05)), 2)
                 n, l = cv2.connectedComponents(tip)
                 deep, touch = cv2.distanceTransform(np.pad(tip, 1, mode="edge"), cv2.DIST_L2, 5)[1:-1, 1:-1], cv2.dilate((y > .6).astype(np.uint8), ker(3)) > 0
-                tip = np.isin(l, [j for j in range(1, n) if 2.5 < deep[l == j].max() < 20 and e[l == j].mean() > .8 and touch[l == j].any() and not half[l == j].any()]).astype(np.uint8)
+                tip = np.isin(l, [j for j in range(1, n) if 2.5 < deep[l == j].max() < 20 and e[l == j].mean() > .8 and touch[l == j].any() and not half[l == j].any() and not third(small, l == j, y > .9, (x < .2) & (anyone < .1))]).astype(np.uint8)
             if tip.any():
                 b = np.maximum(b, a * wide(cv2.dilate(tip, ker(5)) & (theirs < .5)))
             # a streak that is only half there, in the middle of somebody and nowhere near a real opening
@@ -1126,6 +1126,25 @@ def alike(film, spots, them, place, reach=26, close=3):
         v[m] = (p < .65 * q) & (~dark[at][m] | (p < close))  # in doubt it is the place, and in the dark everything is a little alike
         out[at] += cv2.GaussianBlur(v, (0, 0), 2) / np.maximum(cv2.GaussianBlur(m.astype(np.float32), (0, 0), 2), 1e-3) * m
     return out > .5
+
+
+def third(film, spot, them, place, most=10):
+    """Whether a spot is neither somebody, nor the place, nor a mix of both as at the edge of a fast hand, but a third thing between them: what lies in the crook of a hand, darker than the hand and the wall. All of it is small. Compared is only what is right beside it."""
+    y, x = np.nonzero(spot)
+    at = np.s_[max(0, y.min() - 16):y.max() + 17, max(0, x.min() - 16):x.max() + 17]
+    m, them, place = spot[at].astype(np.uint8), them[at], place[at]
+    lab = cv2.cvtColor(cv2.GaussianBlur(film[at], (0, 0), .8).clip(0, 255).astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    close, near = (cv2.dilate(m, np.ones((n, n), np.uint8)) > 0 for n in (17, 29))
+    a = lab[close & them] if (close & them).sum() >= 15 else lab[near & them]
+    b = lab[near & place]
+    if len(a) < 5:
+        return False
+    v, a = np.median(lab[m > 0], 0), np.median(a, 0)
+    d = (np.median(b, 0) if len(b) > 5 else a) - a
+    if -d[1] > 8 and .6 <= (v[1] - a[1] - d[1]) / -d[1] <= 1.15:  # as red as the skin beside it, before a place that is not: the side of a finger that lies in the shade, or its bright tip
+        return False
+    off = float(np.linalg.norm(v - a - d * np.clip((v - a) @ d / max(float(d @ d), 1e-6), 0, 1)))
+    return off > most or (off > .6 * most and v[0] < a[0] - 8)  # darker than somebody and than the place: less is enough
 
 
 def see_through(film, a, sure):

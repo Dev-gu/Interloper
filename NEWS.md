@@ -1,11 +1,12 @@
-## Interloper 1.2.0
+## Interloper 1.2.1
 
-Black hair is black, and fast fingers keep their tips.
+Fewer bits of the room stick to fast hands.
 
-- **Black hair no longer turns grey-blue.** The lamp of the filming place shines on black hair, and a phone makes what is almost black brighter than it is. Once a dark clip was made as bright as skin really is, such hair came out grey. Now it gets as dark next to the skin as black hair is. Brown, blond, red and grey hair stays as it is. Where a face is lit by two lights of different colour, or a lamp shines into the lens, hair cannot be told from skin by its colour for sure, and nothing is changed
-- **Tips of fast fingers and curls at the neck are kept.** Where two of the three models see them and the film looks more like the person than like the place beside them, they come back
+- **What is neither the person nor the wall stays out.** Since 1.2.0 the tips of fast fingers come back. Now and then something else came with them: a dish in the crook of an arm, a roll of paper behind a finger, a blue thing behind a shoulder. Such a spot is now left out when its colour is neither that of the person beside it, nor that of the place, nor a mix of both. Skin in the shade is still skin
 
-Still open: a fast finger right in front of wood or something else of its colour can take a little of it along.
+Still open: wood right behind a fast hand can look just like blurred skin, and a little of it can still come along. Now and then the side of a fast finger in front of wood is cut a little thinner than before.
+
+New in 1.2.0: black hair no longer turns grey-blue, and fast fingers keep their tips.
 
 **Install:** download `interloper.zip` below and drag it into Blender 5.0 or newer. An older version is replaced. The AI files stay as they are. For a clip you already have, press *Cut people out* again. If it was cut with 1.1.0, following people is not done anew, only the steps after it.
 
