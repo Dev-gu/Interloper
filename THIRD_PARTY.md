@@ -25,6 +25,10 @@ Fetched from PyPI and pytorch.org into the folder of the AI files: PyTorch, torc
 
 How CamTrack AR's tracking file is laid out was learned from the importer FXhome published under the GPL 3. CamTrack AR, HitFilm and Blender belong to their owners. This project is not connected with them.
 
+## Pictures
+
+The pictures in `pictures/` show a character from the open film [*Spring*](https://commons.wikimedia.org/wiki/File:Spring_-_Blender_Open_Movie.webm), (c) Blender Foundation, Blender Studio, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). She was cut out of the film and put into another scene. The furniture, plants and materials of that scene are from [Poly Haven](https://polyhaven.com), CC0. The pictures are under CC BY 4.0 as well. They are not part of the add-on.
+
 ## Papers
 
 What the methods build on is listed in [papers/REFERENCES.md](papers/REFERENCES.md).

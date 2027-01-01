@@ -1,3 +1,5 @@
+![Interloper: a film character, half in her own film and half in a 3D loft](pictures/cover.jpg)
+
 # Interloper
 
 **Cut people out of ordinary video and stand them in your own 3D scene. In Blender, without a green screen.**
@@ -11,6 +13,22 @@ Film somebody in a living room. Interloper cuts them out, works out how far away
 | A clip from the phone app **CamTrack AR** | the camera's movement comes with it |
 | Any video from a **tripod** | height and tilt of the camera are measured from the floor in the picture, or you say them |
 | Any video **you tracked yourself** in Blender | your camera is used exactly as it is |
+
+## See it
+
+**From video to scene.** The girl is cut out of a finished film, mountains and all. No green screen, and nothing was painted by hand.
+
+![Four steps: the video, the cutout, the measured distance, and the girl in a 3D loft behind a cardboard box](pictures/steps.jpg)
+
+**Your lights light her.** It is the same cutout twice. Only the lamps in the scene were changed.
+
+![The same shot in afternoon sun and in neon light](pictures/light.jpg)
+
+**Everything is in one tab** in Blender's 3D view.
+
+![Blender with the Interloper tab open](pictures/panel.jpg)
+
+<sub>The girl is a 3D character from the open film [*Spring*](https://commons.wikimedia.org/wiki/File:Spring_-_Blender_Open_Movie.webm) by Blender Studio, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); she was cut out of it and put into another scene. Models and materials of the loft: [Poly Haven](https://polyhaven.com), CC0. These pictures may be used under CC BY 4.0 too.</sub>
 
 ## What it does
 
