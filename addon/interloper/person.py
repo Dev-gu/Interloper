@@ -171,38 +171,31 @@ def add(folder, scene, cam, name="Person"):
     return out
 
 
+def through(scene, light):
+    """Grey light the way this scene shows it, 0..1: worked out with Blender's own colour files, without touching anything in the file. This also runs while a render starts, and
+    a scene or a picture that is made and removed at that moment can take Blender down."""
+    import PyOpenColorIO as ocio
+    own = os.environ.get("OCIO") or os.path.join(bpy.utils.system_resource("DATAFILES"), "colormanagement", "config.ocio")
+    c, v = ocio.Config.CreateFromFile(own), scene.view_settings
+    d = scene.display_settings.display_device
+    if d.startswith("Rec.2100"):  # an HDR screen: the clip is no brighter there than white paper is, as on any other screen
+        d = "sRGB"
+    t = ocio.DisplayViewTransform(src="Linear Rec.709" if c.getColorSpace("Linear Rec.709") else ocio.ROLE_SCENE_LINEAR, display=d, view=v.view_transform)
+    pipe = ocio.LegacyViewingPipeline()
+    pipe.setDisplayViewTransform(t)
+    if v.look != "None":
+        pipe.setLooksOverrideEnabled(True)
+        pipe.setLooksOverride(v.look)
+    a = np.repeat(light[:, None], 3, 1).astype(np.float32)
+    pipe.getProcessor(c).getDefaultCPUProcessor().applyRGB(a)
+    return np.clip(a[:, 1], 0, 1) ** (1 / max(v.gamma, .01))
+
+
 def looks(scene, n=400):
     """What the scene's look makes of brightness: how much light it takes so that each of 21 greys, evenly spread from black to white, arrives in the picture as it was filmed.
     It is measured, so that every look works, also those of a studio's own color setup."""
-    import tempfile
-    v, t = scene.view_settings, bpy.data.scenes.new("Interloper look")
-    im = bpy.data.images.new("Interloper look", n, 1, float_buffer=True)
-    fd, p = tempfile.mkstemp(".png")
-    os.close(fd)
-    back_ = None
     light = np.exp(np.linspace(np.log(.0005), np.log(60), n))
-    try:
-        t.display_settings.display_device = scene.display_settings.display_device
-        w = t.view_settings
-        w.view_transform, w.look, w.gamma, w.exposure = v.view_transform, v.look, v.gamma, 0
-        im.colorspace_settings.name = "Linear Rec.709"
-        a = np.ones((n, 4), np.float32)
-        a[:, :3] = light[:, None]
-        im.pixels.foreach_set(a.ravel())
-        q = t.render.image_settings
-        q.file_format, q.color_mode, q.color_depth = "PNG", "RGB", "16"
-        im.save_render(p, scene=t)
-        back_ = bpy.data.images.load(p, check_existing=False)
-        back_.colorspace_settings.name = "Non-Color"
-        a = np.empty(n * 4, np.float32)
-        back_.pixels.foreach_get(a)
-        seen = np.maximum.accumulate(a.reshape(n, 4)[:, 1]) + np.arange(n) * 1e-7
-    finally:
-        for o in (im, back_):
-            if o:
-                bpy.data.images.remove(o)
-        bpy.data.scenes.remove(t)
-        os.remove(p)
+    seen = np.maximum.accumulate(through(scene, light)) + np.arange(n) * 1e-7
     grey = np.linspace(0, 1, 21)
     grey[0] = .02
     true = np.where(grey < .04045, grey / 12.92, ((grey + .055) / 1.055) ** 2.4)
@@ -222,7 +215,8 @@ def gains(scene):
     if key not in LOOKS:
         try:
             LOOKS[key] = looks(scene)
-        except (RuntimeError, TypeError, OSError):
+        except Exception as e:  # the colour files say what goes wrong in ways of their own
+            print("Interloper: the look of this scene could not be measured:", e)
             LOOKS[key] = np.ones(21)
     want = LOOKS[key] / MOST
     for ob in obs:
