@@ -1,0 +1,19 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the zip and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -q "^version = \"${GITHUB_REF_NAME#v}\"" addon/interloper/blender_manifest.toml
+          cp LICENSE THIRD_PARTY.md addon/interloper/
+          (cd addon/interloper && zip -r9 ../../interloper.zip . -x '*__pycache__*')
+          gh release create "$GITHUB_REF_NAME" --title "Interloper ${GITHUB_REF_NAME#v}" --notes-file NEWS.md interloper.zip

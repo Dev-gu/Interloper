@@ -1,0 +1,16 @@
+schema_version = "1.0.0"
+id = "interloper"
+version = "1.0.0"
+name = "Interloper"
+tagline = "Cut people out of video and stand them in your 3D scene"
+maintainer = "Dev-gu"
+type = "add-on"
+website = "https://github.com/Dev-gu/Interloper"
+blender_version_min = "5.0.0"
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Compositing", "Tracking", "Camera"]
+platforms = ["windows-x64"]
+
+[permissions]
+files = "Reads clips, writes cutouts and renders beside them"
+network = "Fetches the AI models when you press the button"
