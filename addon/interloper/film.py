@@ -882,7 +882,7 @@ class INTERLOPER_AP_settings(AddonPreferences):
 
 
 class INTERLOPER_OT_ai(Op, Operator):
-    """Fetches the free AI that cuts people out (about 8.7 GB from pytorch.org, PyPI, GitHub and Hugging Face). MatAnyone 2, SAM2Matting and Depth Anything V2 Large are for non-commercial use only"""
+    """Fetches the free AI that cuts people out (about 8.7 GB from pytorch.org, PyPI, GitHub and Hugging Face). MatAnyone 2 and SAM2Matting are for non-commercial use only"""
     bl_idname, bl_label = "interloper.fetch_ai", "Get AI files (8.7 GB)"
 
     @classmethod

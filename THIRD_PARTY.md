@@ -8,7 +8,7 @@ Interloper's own code is under the GPL 3 or later ([LICENSE](LICENSE)). It conta
 |---|---|---|---|
 | [SAM2Matting](https://huggingface.co/FudanCVL/SAM2Matting) ([code](https://github.com/FudanCVL/SAM2Matting)) | Fudan CVL | following people with soft edges | CC BY-NC-SA 4.0: **not for commercial use** |
 | [MatAnyone 2](https://huggingface.co/PeiqingYang/MatAnyone2) ([code](https://github.com/pq-yang/MatAnyone2)) | Peiqing Yang and others, NTU S-Lab | a second opinion, fingers and hair | NTU S-Lab License 1.0: **not for commercial use** |
-| [Depth Anything V2, metric, indoor, large](https://huggingface.co/depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf) | Lihe Yang and others | distances | CC BY-NC 4.0: **not for commercial use** |
+| [Depth Anything 3, metric, large](https://huggingface.co/depth-anything/DA3METRIC-LARGE) ([code](https://github.com/ByteDance-Seed/Depth-Anything-3)) | ByteDance Seed | distances | Apache 2.0 |
 | [Grounding DINO tiny](https://huggingface.co/IDEA-Research/grounding-dino-tiny) | IDEA Research | finding people | Apache 2.0 |
 | [SAM 2.1 base plus](https://huggingface.co/facebook/sam2.1-hiera-base-plus) | Meta | outlines | Apache 2.0 |
 | [EoMT on DINOv3, COCO panoptic](https://huggingface.co/tue-mps/eomt-dinov3-coco-panoptic-large-640) | TU Eindhoven; DINOv3 by Meta | telling people from furniture | MIT; DINOv3 has terms of its own |

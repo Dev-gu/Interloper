@@ -13,7 +13,7 @@ These are other people's work. The add-on downloads them from their own sources 
 | SAM2Matting | soft outlines | CC BY-NC-SA 4.0, **not for commercial use** | [code](https://github.com/FudanCVL/SAM2Matting), [paper](https://arxiv.org/abs/2606.27339) |
 | MatAnyone 2 | a second opinion on outlines | NTU S-Lab 1.0, **not for commercial use** | [code](https://github.com/pq-yang/MatAnyone2), [paper](https://arxiv.org/abs/2512.11782) |
 | EoMT with DINOv3, COCO panoptic | the witness that says what is a person | MIT; see its page for DINOv3 | [model](https://huggingface.co/tue-mps/eomt-dinov3-coco-panoptic-large-640), [paper](https://arxiv.org/abs/2503.19108) |
-| Depth Anything V2, metric, indoor, large | distances | CC BY-NC 4.0, **not for commercial use** | [model](https://huggingface.co/depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf), [paper](https://arxiv.org/abs/2406.09414) |
+| Depth Anything 3, metric, large | distances | Apache 2.0 | [model](https://huggingface.co/depth-anything/DA3METRIC-LARGE), [code](https://github.com/ByteDance-Seed/Depth-Anything-3), [paper](https://arxiv.org/abs/2511.10647) |
 | MediaPipe hand landmarks (2023) | points of a hand | Apache 2.0 | [version used](https://huggingface.co/opencv/handpose_estimation_mediapipe), [paper](https://arxiv.org/abs/2006.10214) |
 | SAM 3D Body | limbs | SAM License | [code](https://github.com/facebookresearch/sam-3d-body), [ONNX version used](https://huggingface.co/gok11/sam-3d-body-onnx), [paper](https://arxiv.org/abs/2602.15989) |
 
@@ -32,18 +32,17 @@ These are other people's work. The add-on downloads them from their own sources 
 - T. Kerssies and others. *Your ViT is secretly an image segmentation model.* CVPR 2025. <https://arxiv.org/abs/2503.19108> (paper [2](02-cutout.md))
 - T. Kroeger, R. Timofte, D. Dai, L. Van Gool. *Fast optical flow using dense inverse search.* ECCV 2016. <https://arxiv.org/abs/1603.03590> (paper [2](02-cutout.md))
 - A. Levin, D. Lischinski, Y. Weiss. *A closed-form solution to natural image matting.* IEEE TPAMI, 2008. <https://doi.org/10.1109/tpami.2007.1177> (paper [2](02-cutout.md))
+- H. Lin and others. *Depth Anything 3: recovering the visual space from any views.* 2025. <https://arxiv.org/abs/2511.10647> (paper [1](01-camera.md), [2](02-cutout.md))
 - T.-Y. Lin and others. *Microsoft COCO: common objects in context.* 2014. <https://arxiv.org/abs/1405.0312> (paper [2](02-cutout.md))
 - S. Liu and others. *Grounding DINO: marrying DINO with grounded pre-training for open-set object detection.* 2023. <https://arxiv.org/abs/2303.05499> (paper [2](02-cutout.md))
 - Intel. *Open Image Denoise.* Software. <https://www.openimagedenoise.org/> (paper [4](04-rendering-and-results.md))
 - T. Porter, T. Duff. *Compositing digital images.* SIGGRAPH 1984. <https://doi.org/10.1145/800031.808606> (paper [2](02-cutout.md))
 - N. Ravi and others. *SAM 2: segment anything in images and videos.* 2024. <https://arxiv.org/abs/2408.00714> (paper [2](02-cutout.md))
 - C. Rother, V. Kolmogorov, A. Blake. *GrabCut: interactive foreground extraction using iterated graph cuts.* SIGGRAPH 2004. <https://doi.org/10.1145/1015706.1015720> (paper [2](02-cutout.md))
-- M. Roberts and others. *Hypersim: a photorealistic synthetic dataset for holistic indoor scene understanding.* ICCV 2021. <https://arxiv.org/abs/2011.02523> (paper [1](01-camera.md))
 - P. K. Sen. *Estimates of the regression coefficient based on Kendall's tau.* JASA, 1968. <https://doi.org/10.1080/01621459.1968.10480934> (paper [3](03-stand-in-and-shadows.md))
 - Shen, Jie, Liu, Ding. *SAM2Matting.* ECCV 2026. <https://arxiv.org/abs/2606.27339> (paper [2](02-cutout.md))
 - K. Shoemake. *Animating rotation with quaternion curves.* SIGGRAPH 1985. <https://doi.org/10.1145/325334.325242> (paper [1](01-camera.md))
 - O. Siméoni and others. *DINOv3.* 2025. <https://arxiv.org/abs/2508.10104> (paper [2](02-cutout.md))
-- L. Yang and others. *Depth Anything V2.* 2024. <https://arxiv.org/abs/2406.09414> (paper [2](02-cutout.md))
 - P. Yang, Zhou, Hao, Tao. *MatAnyone 2.* CVPR 2026. <https://arxiv.org/abs/2512.11782> (paper [2](02-cutout.md))
 - X. Yang and others. *SAM 3D Body.* 2026. <https://arxiv.org/abs/2602.15989> (paper [3](03-stand-in-and-shadows.md))
 - F. Zhang and others. *MediaPipe Hands: on-device real-time hand tracking.* 2020. <https://arxiv.org/abs/2006.10214> (paper [3](03-stand-in-and-shadows.md))

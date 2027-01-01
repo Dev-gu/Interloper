@@ -4,7 +4,7 @@ Runs by itself, with Blender's own Python: cutout.py <AI folder> <clip> <out fol
 1. Grounding DINO looks for people, hands and arms in pictures spread over the clip.
 2. SAM 2.1 outlines each of them, and SAM2Matting follows each one, from where they are seen best, for as long as they are there.
 3. MatAnyone 2 follows them too. Each of the two loses other parts of a fast hand, so both are joined, with a look at the place behind where they do not agree.
-4. Depth Anything V2 measures distance, for the 3D stand-in that the room's light falls on.
+4. Depth Anything 3 measures distance, for the 3D stand-in that the room's light falls on.
 5. The outline is drawn again on the clip's full size, and the light that changed while filming is evened out.
 Everybody gets a layer of their own, so one can stand in front of the other. People who are never there at the same time share one.
 Writes person/0001.png (colour with alpha), light/0001.png (the same without the light of the place it was filmed in),
@@ -28,7 +28,7 @@ bowl,banana,apple,sandwich,orange,broccoli,carrot,hot dog,pizza,donut,cake,chair
 toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush,banner,blanket,bridge,cardboard,counter,curtain,door,floor,flower,fruit,gravel,house,light,mirror,
 net,pillow,platform,playing field,railroad,river,road,roof,sand,sea,shelf,snow,stairs,tent,towel,tree,fence,ceiling,sky,cabinet,table,pavement,mountain,grass,dirt,paper,food,building,
 rock,rug,window""".replace("\n", "").split(",")
-sys.path[:0] = [os.path.join(R, "python"), os.path.join(R, "code"), os.path.join(R, "code_sam2matting")]
+sys.path[:0] = [os.path.join(R, "python"), os.path.join(R, "code"), os.path.join(R, "code_sam2matting"), os.path.dirname(os.path.abspath(__file__))]
 os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", TORCH_HOME=os.path.join(R, "cache"))
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
@@ -1129,14 +1129,11 @@ def calm(fr, soft, fps):
 
 
 def measure(pics):
-    from PIL import Image
-    from transformers import AutoImageProcessor, AutoModelForDepthEstimation
-    pr, m = AutoImageProcessor.from_pretrained(M("depth")), AutoModelForDepthEstimation.from_pretrained(M("depth"), torch_dtype=torch.float16 if DEV == "cuda" else torch.float32).to(DEV).eval()
+    """Metres straight ahead, for every pixel of every picture."""
+    import depth
+    net = depth.network(R, DEV, 700)
     for f in pics:
-        x = pr(images=Image.fromarray(rgb(f)), return_tensors="pt").to(DEV)
-        with torch.inference_mode():
-            d = m(pixel_values=x["pixel_values"].to(m.dtype)).predicted_depth
-        yield torch.nn.functional.interpolate(d[None].float(), f.shape[:2], mode="bicubic", align_corners=False)[0, 0].cpu().numpy()
+        yield cv2.resize(net(f, ZOOM), f.shape[1::-1], interpolation=cv2.INTER_CUBIC)
 
 
 def heads(fr, picks, outlines=()):
@@ -2341,7 +2338,7 @@ def main():
         bare = cv2.dilate((cv2.resize(every[c], (96, 72), interpolation=cv2.INTER_AREA) > 8).astype(np.uint8), np.ones((3, 3), np.uint8)) if c in every else 0
         ground[k] = np.where(bare, 0, cv2.resize(d0, (96, 72), interpolation=cv2.INTER_AREA)).astype(np.float16)
         here = [(n, q) for n, l in enumerate(stack) for q in l if k in q["todo"]]
-        far = {n: float(np.median(d0[q["soft"][c] > 127])) * (q["scale"] or .5) for n, q in here}
+        far = {n: float(np.median(d0[q["soft"][c] > 127])) * (q["scale"] or 1) for n, q in here}
         soft = {}
         for i in ids:
             soft[i] = {n: redraw(q["soft"][i], fr[i], have[i]) for n, q in here if i in q["soft"]}
@@ -2643,7 +2640,7 @@ def shapes(d, q, k, a, ac, path):
     1 if it is a leg, then where across the picture its highest point is and how far away that is: the tip of the foot, if it comes in from below,
     and the distance just as the model said it."""
     h, w = a.shape
-    raw, d = d, np.clip(d * (q["scale"] or .5), .12, 15)
+    raw, d = d, np.clip(d * (q["scale"] or 1), .12, 15)
     core = cv2.erode((ac > .9).astype(np.float32), np.ones((9, 9), np.uint8))  # right at the edge the measure mixes in what lies behind
     d = fill(d, core if core.sum() > 400 else np.maximum(ac, a * .99)).astype(np.float32)
     flat = cv2.resize(d, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA)

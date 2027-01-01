@@ -12,4 +12,4 @@ The first release. Cuts people out of ordinary video without a green screen and 
 - Puts the shot on your floor and checks whether the walk fits
 - Several clips in a row, with sound, rendered to one video
 
-Needs Windows and an NVIDIA graphics card, best with 12 GB. Three of the AI models may only be used non-commercially: see [THIRD_PARTY.md](https://github.com/Dev-gu/Interloper/blob/main/THIRD_PARTY.md).
+Needs Windows and an NVIDIA graphics card, best with 12 GB. Two of the AI models may only be used non-commercially: see [THIRD_PARTY.md](https://github.com/Dev-gu/Interloper/blob/main/THIRD_PARTY.md).

@@ -37,7 +37,7 @@ The clip's files go into a folder beside it, called like the clip with *Interlop
 
 In the panel **Place in the scene**:
 
-- **How the camera stood** (only for video from a tripod): height, tilt and lens. Change them and the camera follows at once, which is easiest to see with *Show your clip* on. *Measure from the clip* looks for the floor and fills them in; it needs the AI files and some floor in the picture. Height comes out up to a fifth too large. After a change press *Cut people out* again.
+- **How the camera stood** (only for video from a tripod): height, tilt and lens. Change them and the camera follows at once, which is easiest to see with *Show your clip* on. *Measure from the clip* looks for the floor and fills them in; it needs the AI files and some floor in the picture. Height can be off by about a tenth. After a change press *Cut people out* again.
 - **Move** and **Turn** work with the mouse, **Start at 3D cursor** puts the start where you clicked. Camera, people and shadows move as one.
 - **Put on the floor** moves the shot up or down until it stands on what is below the camera.
 - **Does the walk fit?** follows the camera and says where it goes through something, where there is no floor, and where something stands in front of people. It changes nothing.

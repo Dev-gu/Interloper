@@ -34,7 +34,7 @@ It makes no scene for you: bring your own. If you want endless Backrooms round t
 ## Start
 
 1. Download `interloper.zip` from the [latest release](https://github.com/Dev-gu/Interloper/releases/latest) and drag it into Blender.
-2. In the 3D view press **N**, open the tab **Interloper**, and press **Get AI files** once (8.7 GB). If you have Liminal, its files are used and nothing is fetched twice.
+2. In the 3D view press **N**, open the tab **Interloper**, and press **Get AI files** once (8.7 GB). If you have Liminal, its files are used and only what is missing is added to them.
 3. Put the 3D cursor on the floor of your scene where the camera shall stand.
 4. Press **Import and cut people out** and pick your video.
 5. Press **Render video**.
@@ -43,7 +43,7 @@ The [guide](GUIDE.md) explains every button. The [papers](papers/README.md) expl
 
 ## Not for commercial use, because of the models
 
-The code is free under the **GPL 3 or later**. But three of the models it fetches, MatAnyone 2, SAM2Matting and Depth Anything V2 Large, may only be used **non-commercially**. So may what you cut out with them. Names, links and terms are in [THIRD_PARTY](THIRD_PARTY.md).
+The code is free under the **GPL 3 or later**. But two of the models it fetches, MatAnyone 2 and SAM2Matting, may only be used **non-commercially**. So may what you cut out with them. Names, links and terms are in [THIRD_PARTY](THIRD_PARTY.md).
 
 Only cut out people who are fine with it.
 

@@ -30,4 +30,4 @@ If the formulas appear as plain text, the program showing this page does not sup
 
 ## Using this
 
-The papers and the figure were written for this project and are under the GPL, version 3 or later, like the add-on. The models it downloads have their own licences, and three of them do not allow commercial use: see [THIRD_PARTY](../THIRD_PARTY.md).
+The papers and the figure were written for this project and are under the GPL, version 3 or later, like the add-on. The models it downloads have their own licences, and two of them do not allow commercial use: see [THIRD_PARTY](../THIRD_PARTY.md).

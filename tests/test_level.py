@@ -27,7 +27,7 @@ def room(high, down, roll, zoom, noise=.01):
     f, w = ray @ n, ray @ ahead
     d = np.minimum(np.where(f > .01, high / np.maximum(f, .01), 99), np.where(w > .01, 4 / np.maximum(w, .01), 99))
     floor = (f > .01) & (high / np.maximum(f, .01) < 4 / np.maximum(w, .01))
-    return d * (1 + rng.normal(0, noise, d.shape)) * level.TAUGHT / zoom, floor.astype(float)
+    return d * (1 + rng.normal(0, noise, d.shape)), floor.astype(float)
 
 
 for h, a, r, z in ((1.5, 20, 0, .75), (1.1, 5, 4, .75), (.3, 0, -3, .9), (1.7, 45, 8, .6), (2.2, 30, -12, 1.2)):

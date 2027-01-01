@@ -14,7 +14,7 @@ MODELS = {  # name: (repository, version, {file: sha256 of the large ones or Non
     "finder": ("IDEA-Research/grounding-dino-tiny", "a2bb814dd30d776dcf7e30523b00659f4f141c71", ["config.json", "model.safetensors", "preprocessor_config.json", "added_tokens.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt"], "Apache 2.0"),
     "outline": ("facebook/sam2.1-hiera-base-plus", "b7320756a13354e7530a63935656d35b2f91a290", ["config.json", "model.safetensors", "preprocessor_config.json", "processor_config.json", "video_preprocessor_config.json"], "Apache 2.0"),
     "people": ("tue-mps/eomt-dinov3-coco-panoptic-large-640", "e8c0564219d89c9000add20d89d052d9f7464236", ["config.json", "model.safetensors", "preprocessor_config.json"], "MIT"),
-    "depth": ("depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf", "d2fc6a93601aabb1139a3bf0ebfcb4e89c67817f", ["config.json", "model.safetensors", "preprocessor_config.json"], "CC BY-NC 4.0, not for commercial use"),
+    "depth3": ("depth-anything/DA3METRIC-LARGE", "4010e39f3634a45bc60553321fb49fb760bd594e", ["config.json", "model.safetensors"], "Apache 2.0"),
     "hand": ("opencv/handpose_estimation_mediapipe", "4b2a0b446e5cf2f11fb6b2c7251091c035d2c1f7", ["handpose_estimation_mediapipe_2023feb.onnx"], "Apache 2.0"),
     "body": ("gok11/sam-3d-body-onnx", "d7a99c031fb335b86c0b29e1a44906ccc233c225", ["sam-3d-body-vith-body.onnx", "LICENSE"], "SAM License (Meta), a copy lies beside it"),
 }
@@ -22,6 +22,7 @@ NAMES = {"checkpoints/SAM2Matting-SAM2.1Base+.pt": "base_plus.pt"}  # kept under
 CODE = [  # name, from, version, folder in it, folder here
     ("MatAnyone 2", "https://codeload.github.com/pq-yang/MatAnyone2/zip/", "0079197acd6d16a741f71558809c06c586c579e0", "matanyone2", "code"),
     ("SAM2Matting", "https://codeload.github.com/FudanCVL/SAM2Matting/zip/", "73dd721d77b56749248aefe5e8824d7f61b9d13c", "sam2", "code_sam2matting"),
+    ("Depth Anything 3", "https://codeload.github.com/ByteDance-Seed/Depth-Anything-3/zip/", "3d835ec1a5802d64a8b8b15f817a1ab54809bfe4", "src/depth_anything_3", "code_depth3"),
 ]
 TORCH = ["torch==2.11.0+cu128", "torchvision==0.26.0+cu128"]
 HELPERS = ["numpy<2.4", "pillow", "opencv-python-headless", "einops", "omegaconf>=2.3", "hydra-core>=1.3.2", "safetensors", "huggingface_hub", "transformers", "imageio", "tqdm", "scipy"]
@@ -122,8 +123,10 @@ class Job:
 def main(root):
     j = Job(root)
     mark = os.path.join(root, "ready.json")
-    if os.path.exists(mark):
-        os.remove(mark)
+    had = {}
+    if os.path.exists(mark):  # the folder may be shared with Liminal, which goes on working with what was there
+        with open(mark, encoding="utf8") as f:
+            had = json.load(f)
     names = list(MODELS)
     for i, name in enumerate(names):
         repo, rev, files, _ = MODELS[name]
@@ -160,7 +163,7 @@ def main(root):
     j.pip(RUNNER, "Fetching what follows arms and legs", .98, .99, ["--no-deps"])
     shutil.rmtree(os.path.join(root, "cache"), ignore_errors=True)
     with open(mark, "w", encoding="utf8") as f:
-        json.dump({k: {"from": v[0], "version": v[1], "licence": v[3]} for k, v in MODELS.items()}, f, indent=1)
+        json.dump({**had, **{k: {"from": v[0], "version": v[1], "licence": v[3]} for k, v in MODELS.items()}}, f, indent=1)
     j.say("Ready", 1, done=True)
 
 

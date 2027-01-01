@@ -11,7 +11,6 @@ import time
 
 import numpy as np
 
-TAUGHT = 886.81 / 1024  # the lens of the made-up rooms (Hypersim) the depth network learned metres from: with another lens everything seems that much nearer or farther
 SIZE = 128  # points across, more say nothing new
 FLOORS = {87, 90, 97, 98, 100, 102, 105, 122, 123, 125, 126, 132}  # wood, gravel, playing field, rails, road, sand, snow, other floors, pavement, grass, earth, rugs: COCO panoptic
 
@@ -25,7 +24,7 @@ def points(d, zoom, tall):
 
 def fit(d, floor, zoom, tall, rng, tries=2000):
     """The floor in one picture: (which way is down, how high the camera is over it, share of the picture that lies on it), or None. floor: how surely each point is floor."""
-    P = points(d * zoom / TAUGHT, zoom, tall)
+    P = points(d, zoom, tall)
     P = P[np.isfinite(P).all(1) & (P[:, 2] > .2) & (P[:, 2] < 15) & (floor.ravel() > .5)]
     if len(P) < .02 * d.size:
         return None
@@ -83,22 +82,16 @@ def frames(clip, many):
     c.release()
 
 
-def measure(root):
+def measure(root, zoom):
     """The depth network of the cutout, as a function from a picture to metres."""
     import cv2
     import torch
-    from transformers import AutoImageProcessor, AutoModelForDepthEstimation
-    dev, at = "cuda" if torch.cuda.is_available() else "cpu", os.path.join(root, "models", "depth")
+    import depth
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
     if dev == "cpu":
         torch.set_num_threads(max(2, (os.cpu_count() or 4) // 3))
-    pr, m = AutoImageProcessor.from_pretrained(at), AutoModelForDepthEstimation.from_pretrained(at, torch_dtype=torch.float16 if dev == "cuda" else torch.float32).to(dev).eval()
-
-    def one(f):
-        x = pr(images=f[..., ::-1].copy(), return_tensors="pt").to(dev)
-        with torch.no_grad():
-            d = m(pixel_values=x["pixel_values"].to(m.dtype)).predicted_depth[0].float().cpu().numpy()
-        return cv2.resize(d, (SIZE, max(8, round(SIZE * f.shape[0] / f.shape[1]))), interpolation=cv2.INTER_AREA)
-    return one
+    net = depth.network(root, dev, 504)
+    return lambda f: cv2.resize(net(f, zoom), (SIZE, max(8, round(SIZE * f.shape[0] / f.shape[1]))), interpolation=cv2.INTER_AREA)
 
 
 def ground(root):
@@ -140,7 +133,7 @@ def main(root, clip, out, zoom, many=7):
             except PermissionError:  # the add-on is reading it right now
                 time.sleep(.05)
     say("Looking for the floor", .05)
-    one, two, rng, got = measure(root), ground(root), np.random.default_rng(1), []
+    one, two, rng, got = measure(root, zoom), ground(root), np.random.default_rng(1), []
     for i, (_, f) in enumerate(frames(clip, many)):
         got.append(fit(one(f), two(f), zoom, f.shape[0] / f.shape[1], rng))
         say("Looking for the floor", .2 + .8 * (i + 1) / many)
@@ -153,5 +146,5 @@ def main(root, clip, out, zoom, many=7):
 
 
 if __name__ == "__main__":
-    sys.path[:0] = [os.path.join(sys.argv[1], "python")]
+    sys.path[:0] = [os.path.join(sys.argv[1], "python"), os.path.dirname(os.path.abspath(__file__))]
     main(sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]))

@@ -17,7 +17,7 @@ A phone clip from somebody's home has no green screen, changing light, motion bl
 | SAM2Matting [Shen and others 2026](#ref-sam2matting) | the same person all through the clip, with a soft edge | takes in furniture that touches somebody |
 | MatAnyone 2 [Yang and others 2026](#ref-matanyone2) | soft matte along time, good fingers and hair | loses people who leave and return |
 | EoMT on DINOv3 [Kerssies and others 2025](#ref-eomt) [Siméoni and others 2025](#ref-dinov3) | which pixels are person, couch, curtain, floor? | fine edges |
-| Depth Anything V2, metric indoor [Yang and others 2024](#ref-depth) | how far away is every pixel? | absolute scale |
+| Depth Anything 3, metric, large [Lin and others 2025](#ref-da3) | how far away is every pixel? | absolute scale |
 
 Two more, SAM 3D Body for the limbs and the hand model of MediaPipe, are the subject of [paper 3](03-stand-in-and-shadows.md). None of these networks was trained or changed for this add-on. What is new is only how they are combined and corrected.
 
@@ -204,7 +204,7 @@ and compared by normalised correlation, once inside the outline and once in the 
 
 ## 10. Distance
 
-Depth Anything V2 gives distances whose shape is good and whose scale is not. Heads help: a head is about 25 cm high. If one is $`h`$ pixels high in a picture $`W`$ wide, it is $`0.25\,Z\,W/h`$ metres away, with the zoom $`Z`$ of [paper 1](01-camera.md), and the ratio to the model's answer is the correction. Before that every "head" is checked: it must look like a face, and more so than like a foot.
+Depth Anything 3 gives distances whose shape is very good and whose scale is roughly right. Heads help: a head is about 25 cm high. If one is $`h`$ pixels high in a picture $`W`$ wide, it is $`0.25\,Z\,W/h`$ metres away, with the zoom $`Z`$ of [paper 1](01-camera.md), and the ratio to the model's answer is the correction. Before that every "head" is checked: it must look like a face, and more so than like a foot.
 
 Distances at the outline mix person and background, so the outer 4 pixels are thrown away and filled from inside. Nobody is deeper than ±0.75 m from their middle. Hands, arms and legs of whoever films get their distance in another way, see [paper 3](03-stand-in-and-shadows.md). The result is stored as 16-bit pictures where 65535 means 16 m, a step of a quarter of a millimetre.
 
@@ -236,7 +236,7 @@ What is missing can be painted in (`fixer.py`, `ai/patch.py`). A rough stroke is
 
 ## 13. Licences
 
-The add-on contains none of these models. MatAnyone 2, SAM2Matting and this version of Depth Anything V2 may only be used non-commercially; the others have their own terms. The table in [the references](REFERENCES.md) links to each.
+The add-on contains none of these models. MatAnyone 2 and SAM2Matting may only be used non-commercially; the others have their own terms. The table in [the references](REFERENCES.md) links to each.
 
 ## References
 
@@ -257,7 +257,7 @@ The add-on contains none of these models. MatAnyone 2, SAM2Matting and this vers
 - <a id="ref-grabcut"></a>C. Rother, V. Kolmogorov, A. Blake. *GrabCut: interactive foreground extraction using iterated graph cuts.* SIGGRAPH 2004. <https://doi.org/10.1145/1015706.1015720>
 - <a id="ref-sam2matting"></a>Shen, Jie, Liu, Ding. *SAM2Matting.* ECCV 2026. <https://arxiv.org/abs/2606.27339>
 - <a id="ref-dinov3"></a>O. Siméoni and others. *DINOv3.* 2025. <https://arxiv.org/abs/2508.10104>
-- <a id="ref-depth"></a>L. Yang and others. *Depth Anything V2.* 2024. <https://arxiv.org/abs/2406.09414>
+- <a id="ref-da3"></a>H. Lin and others. *Depth Anything 3: recovering the visual space from any views.* 2025. <https://arxiv.org/abs/2511.10647>
 - <a id="ref-matanyone2"></a>P. Yang, Zhou, Hao, Tao. *MatAnyone 2.* CVPR 2026. <https://arxiv.org/abs/2512.11782>
 - <a id="ref-zhuo"></a>S. Zhuo, T. Sim. *Defocus map estimation from a single image.* Pattern Recognition, 2011. <https://doi.org/10.1016/j.patcog.2011.03.009>
 

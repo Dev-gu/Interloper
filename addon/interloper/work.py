@@ -12,7 +12,7 @@ QUIET = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 JOB = {}
 JOB_LAST = {"text": ""}
 LEASH = []
-NEEDS = {"sam2matting", "body", "people", "hand"}
+NEEDS = {"sam2matting", "body", "people", "hand", "depth3"}
 
 
 def python():
@@ -31,14 +31,14 @@ def ready_in(folder):
 
 
 def ai_folder():
-    """Where the AI files are. The Liminal add-on uses the same ones, so they are not fetched twice."""
+    """Where the AI files are. The Liminal add-on uses most of the same ones, so they are not fetched twice: what is missing is added there."""
     a = bpy.context.preferences.addons.get(__package__)
     own = bpy.path.abspath(a.preferences.folder) if a and a.preferences and a.preferences.folder else ""
     if own:
         return own
     home = os.path.expanduser("~")
     mine, other = os.path.join(home, "InterloperAI"), os.path.join(home, "LiminalAI")
-    return other if ready_in(other) and not ready_in(mine) else mine
+    return other if os.path.isfile(os.path.join(other, "ready.json")) and not os.path.isfile(os.path.join(mine, "ready.json")) else mine
 
 
 def ai_ready():

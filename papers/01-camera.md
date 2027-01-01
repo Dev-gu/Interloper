@@ -74,15 +74,15 @@ Many phones cut a border off when they steady a video. Their lens then is somewh
 
 ### 2.1 Measuring height and tilt
 
-Few people know how far their phone looked down. But the floor in the picture says it (`ai/level.py`). In seven pictures spread over the clip, two of the models that the cutout needs anyway are asked: Depth Anything V2 how far away everything is, and EoMT which pixels are floor, a rug, a road or grass.
+Few people know how far their phone looked down. But the floor in the picture says it (`ai/level.py`). In seven pictures spread over the clip, two of the models that the cutout needs anyway are asked: Depth Anything 3 how far away everything is, and EoMT which pixels are floor, a rug, a road or grass.
 
-The depth network learned metres from made-up rooms seen through one lens, with $`Z_0 = 886.8/1024`$ ([Roberts and others 2021](#ref-hypersim)). With another lens everything seems that much nearer or farther, so its distances are multiplied by $`Z/Z_0`$. The floor's pixels then become points in space, and the plane $`\mathbf n\cdot\mathbf p = h`$ they lie on is found by trying 2,000 planes through three points each ([Fischler and Bolles 1981](#ref-ransac)) and refining the best one with weights. Planes with much below them lose points, for things lie on a floor and hardly anything under it. With right, down and ahead as axes, the answer is
+The network answers as if every picture had been taken with a lens of 300 pixels ([Lin and others 2025](#ref-da3)). For a picture that it sees $`W'`$ pixels wide, its answer is therefore multiplied by $`Z\,W'/300`$ to get metres. The floor's pixels then become points in space, and the plane $`\mathbf n\cdot\mathbf p = h`$ they lie on is found by trying 2,000 planes through three points each ([Fischler and Bolles 1981](#ref-ransac)) and refining the best one with weights. Planes with much below them lose points, for things lie on a floor and hardly anything under it. With right, down and ahead as axes, the answer is
 
 ```math
 h,\qquad \text{down} = \arctan\frac{n_z}{\sqrt{n_x^2+n_y^2}},\qquad \text{roll} = \arctan\frac{-n_x}{n_y}.
 ```
 
-It was compared with what a phone's own tracking says, in 28 pictures from four private clips. In 18 of them it saw too little floor and gave no answer. In the other 10 the tilt was off by 0.7° in the middle and by less than 3° in nine; in one, which looked down steeply at 66°, by 13°. The roll was off by 1.1° in the middle. The height came out 4 to 22 % too large for a phone held in the hand, and about 12 cm too large for one that lay on the floor. That is good enough to begin with, and the fields can be changed by hand.
+It was compared with what a phone's own tracking says, in 28 pictures from four private clips. In 18 of them it saw too little floor and gave no answer. In the other 10 the tilt was off by 1° in the middle and by 3.5° at most. The roll was off by 2° in the middle, and by 15° in one that looked down steeply. The height was off by 0 to 13 % for a phone held in the hand, and came out 10 to 16 cm too large for one that lay on the floor. With Depth Anything V2, which an earlier state of this add-on used, heights were 4 to 22 % too large. That is good enough to begin with, and the fields can be changed by hand.
 
 ## 3. A camera you tracked yourself
 
@@ -117,7 +117,7 @@ Where the measured path and the scene drift apart, keyframes on the handle bend 
 ## References
 
 - <a id="ref-ransac"></a>M. Fischler, R. Bolles. *Random sample consensus.* Communications of the ACM, 1981. <https://doi.org/10.1145/358669.358692>
-- <a id="ref-hypersim"></a>M. Roberts and others. *Hypersim: a photorealistic synthetic dataset for holistic indoor scene understanding.* ICCV 2021. <https://arxiv.org/abs/2011.02523>
+- <a id="ref-da3"></a>H. Lin and others. *Depth Anything 3: recovering the visual space from any views.* 2025. <https://arxiv.org/abs/2511.10647>
 - <a id="ref-shoemake"></a>K. Shoemake. *Animating rotation with quaternion curves.* SIGGRAPH 1985. <https://doi.org/10.1145/325334.325242>
 
 ---
