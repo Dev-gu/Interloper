@@ -204,7 +204,7 @@ and compared by normalised correlation, once inside the outline and once in the 
 
 ## 10. Distance
 
-Depth Anything 3 gives distances whose shape is very good and whose scale is roughly right. Heads help: a head is about 25 cm high. If one is $`h`$ pixels high in a picture $`W`$ wide, it is $`0.25\,Z\,W/h`$ metres away, with the zoom $`Z`$ of [paper 1](01-camera.md), and the ratio to the model's answer is the correction. Before that every "head" is checked: it must look like a face, and more so than like a foot.
+Depth Anything 3 gives distances whose shape is very good and whose scale is roughly right. Heads help: a head is about 25 cm high. If one is $`h`$ pixels high in a picture $`W`$ wide, it is $`0.25\,Z\,W/h`$ metres away, with the zoom $`Z`$ of [paper 1](01-camera.md), and the ratio to the model's answer is the correction. Before that every "head" is checked: it must look like a face, and more so than like a foot. Who bends over has a face that lies sideways, which the model hardly knows (0.31 to 0.46 in the tests, where 0.5 is asked for). So the piece is also turned by 45, 90 and 180 degrees, and then has to reach 0.58, with at least 0.3 more than for a foot. In the tests this found eight tilted heads that were missed before (0.64 to 0.73), and no foot became a face.
 
 Distances at the outline mix person and background, so the outer 4 pixels are thrown away and filled from inside. Nobody is deeper than ±0.75 m from their middle. Hands, arms and legs of whoever films get their distance in another way, see [paper 3](03-stand-in-and-shadows.md). The result is stored as 16-bit pictures where 65535 means 16 m, a step of a quarter of a millimetre.
 
@@ -225,6 +225,7 @@ What still goes wrong:
 - a little wall in the gaps deep inside of hair when the head turns fast;
 - hair before a wall with a dark poster on it;
 - pale haze along blurred limbs in very fast turns;
+- haze from a lamp that shines into the lens. It adds light instead of multiplying it, so evening out the light makes dark hair in it paler still;
 - jumps in the colour of a face when the phone changes its exposure at once;
 - the skin colour ranges and the face brightness of 8.2 are rough. They were set on very few people, and will suit some skin tones less well than others. *Brightness* in the box of each person corrects this by hand.
 
