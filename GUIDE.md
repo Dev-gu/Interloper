@@ -91,6 +91,7 @@ You can also render with Blender's own *Render Animation*.
 |---|---|
 | The floor seems to slope, or people look too big | The lens or the angle of the still camera is a bit off. Turn on *Show your clip*, and change *How the camera stood* in the panel *Place in the scene* |
 | Dark hair or clothes look pale, as if behind fog | A lamp shone into the lens, and its haze lies over the picture. On heads it is taken away by itself. If some is left, turn *Even out light* down to 0.5 or less and press *Cut people out* again. Best film with no lamp in front of the phone |
+| Black hair looks grey | The lamp of the filming place shines on it. This is taken off by itself when the face was found too, and not where two lights of different colour fall on it or a lamp shines into the lens. Press *Cut people out* again for a clip that was cut before version 1.2.0 |
 | People float or sink into the floor | *Put on the floor*. With a tracked camera: check *Floor height* and import again |
 | People look cut off by a wall | *Does the walk fit?* says where. Move the shot, or *Keep in front of the walls* |
 | The graphics card runs out of memory while cutting out | Close other programs that use it and set *Cutout detail* to *Fast* |
