@@ -22,7 +22,7 @@ What the camera did while filming comes from one of these:
 | Your video | What to do |
 |---|---|
 | **CamTrack AR** (phone app) | Pick the ZIP it exports. Camera, lens and movement are in it |
-| **Tripod** or a phone leaned on something | Open *Import settings*. Under *Videos without tracking* choose *The camera stood still*, and say how high it was, how far it looked down and the lens |
+| **Tripod** or a phone leaned on something | Open *Import settings*. Under *Videos without tracking* choose *The camera stood still* and say which lens it had. Where the floor can be seen, height and tilt are measured from the clip |
 | **You tracked it** in Blender or elsewhere | Make that camera the scene's camera. Choose *Use the scene's camera*, and set *Floor height* to where your floor is. The first picture of the scene has to be the first one of the video |
 
 Other settings, before you import:
@@ -37,6 +37,7 @@ The clip's files go into a folder beside it, called like the clip with *Interlop
 
 In the panel **Place in the scene**:
 
+- **How the camera stood** (only for video from a tripod): height, tilt and lens. Change them and the camera follows at once, which is easiest to see with *Show your clip* on. *Measure from the clip* looks for the floor and fills them in; it needs the AI files and some floor in the picture. Height comes out up to a fifth too large. After a change press *Cut people out* again.
 - **Move** and **Turn** work with the mouse, **Start at 3D cursor** puts the start where you clicked. Camera, people and shadows move as one.
 - **Put on the floor** moves the shot up or down until it stands on what is below the camera.
 - **Does the walk fit?** follows the camera and says where it goes through something, where there is no floor, and where something stands in front of people. It changes nothing.
@@ -88,7 +89,7 @@ You can also render with Blender's own *Render Animation*.
 
 | What you see | What to do |
 |---|---|
-| The floor seems to slope, or people look too big | The lens or the angle of the still camera is a bit off. Turn on *Show your clip*, and try 10 to 20 % more lens |
+| The floor seems to slope, or people look too big | The lens or the angle of the still camera is a bit off. Turn on *Show your clip*, and change *How the camera stood* in the panel *Place in the scene* |
 | People float or sink into the floor | *Put on the floor*. With a tracked camera: check *Floor height* and import again |
 | People look cut off by a wall | *Does the walk fit?* says where. Move the shot, or *Keep in front of the walls* |
 | The graphics card runs out of memory while cutting out | Close other programs that use it and set *Cutout detail* to *Fast* |

@@ -25,12 +25,15 @@ M=c.matrix_world;ok(n==N and f.length==N and (M.translation-Vector((2,3,1.7))).l
 ok(abs((M.to_quaternion()@Vector((0,0,-1))).z+math.sin(.3))<1e-4 and abs(c.data.lens-36*26/34.616)<.02,'looks down as said, with the lens of the phone',round(c.data.lens,2))
 ok((s.render.resolution_x,s.render.resolution_y,s.render.fps,s.frame_end)==(W,H,24,N),'size, speed and length of the video')
 a=film.strips(s);ok(len(a)==1 and a[0].type=='SOUND','its sound is on the timeline')
+f.high,f.down,f.roll=1.,-.1,.2;bpy.context.view_layer.update();M=c.matrix_world;d=M.to_quaternion().conjugated()@Vector((0,0,-1));ok(abs(M.translation.z-1.5)<1e-4 and abs(math.atan2(-d.z,math.hypot(d.x,d.y))+.1)<1e-4 and abs(math.atan2(-d.x,-d.y)-.2)<1e-4,'changing height and tilt moves the camera at once')
+f.lens=52;s.frame_set(3);ok(abs(c.data.lens-2*36*26/34.616)<.03 and abs(f['zoom']-c.data.lens/36)<1e-4,'and the lens');f.high,f.down,f.roll,f.lens=1.2,.3,0,26
 # ---- the next one goes on, then others
 f.steady=False;film.bring(s,t,True);ok(len(f.shots)==2 and f.start==N+1 and s.frame_end==2*N,'a second clip comes after the first')
 def eye(k):s.frame_set(k);bpy.context.view_layer.update();return s.camera.matrix_world.copy()
 A,B=eye(N),eye(N+1);ok((A.translation-B.translation).xy.length<1e-3 and abs(B.translation.z-2.)<1e-3,'it starts where the last one ended, as high as it was filmed',(A.translation.to_tuple(2),B.translation.to_tuple(2)))
 E_=eye(2*N);ok(abs((E_.translation-B.translation).xy.length-.03*(N-1))<2e-3,'and walks on',round((E_.translation-B.translation).xy.length,3))
 film.bring(s,silent,True);ok(len(f.shots)==3 and len(film.strips(s))==2,'a video without sound is fine',[(q.name,q.left_handle,q.right_handle,q.sound.samplerate) for q in film.strips(s)])
+f.high=.7;film.pick(f,0);ok(abs(f.high-1.2)<1e-6 and abs(f.shots[2].camera['still'][0]-.7)<1e-6,'every clip has its own height');film.pick(f,2);f.high=1.2
 bpy.ops.interloper.row(how='REMOVE');bpy.ops.interloper.row(how='REMOVE');ok(len(f.shots)==1 and s.frame_end==N and len(film.strips(s))==1,'clips taken out again')
 f.own=.5;ok(abs(film.strips(s)[0].volume-.5)<1e-6,'how loud it is')
 # ---- a camera that was tracked somewhere else

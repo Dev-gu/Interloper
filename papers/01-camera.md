@@ -72,6 +72,18 @@ Z = \frac{f_{35}}{43.27\cdot\frac45}\cdot\frac{\max(W,H)}{W}.
 
 Many phones cut a border off when they steady a video. Their lens then is somewhat longer than the number on the data sheet. If the floor seems to slope or people look too large for their place, try 10 to 20 % more.
 
+### 2.1 Measuring height and tilt
+
+Few people know how far their phone looked down. But the floor in the picture says it (`ai/level.py`). In seven pictures spread over the clip, two of the models that the cutout needs anyway are asked: Depth Anything V2 how far away everything is, and EoMT which pixels are floor, a rug, a road or grass.
+
+The depth network learned metres from made-up rooms seen through one lens, with $`Z_0 = 886.8/1024`$ ([Roberts and others 2021](#ref-hypersim)). With another lens everything seems that much nearer or farther, so its distances are multiplied by $`Z/Z_0`$. The floor's pixels then become points in space, and the plane $`\mathbf n\cdot\mathbf p = h`$ they lie on is found by trying 2,000 planes through three points each ([Fischler and Bolles 1981](#ref-ransac)) and refining the best one with weights. Planes with much below them lose points, for things lie on a floor and hardly anything under it. With right, down and ahead as axes, the answer is
+
+```math
+h,\qquad \text{down} = \arctan\frac{n_z}{\sqrt{n_x^2+n_y^2}},\qquad \text{roll} = \arctan\frac{-n_x}{n_y}.
+```
+
+It was compared with what a phone's own tracking says, in 28 pictures from four private clips. In 18 of them it saw too little floor and gave no answer. In the other 10 the tilt was off by 0.7° in the middle and by less than 3° in nine; in one, which looked down steeply at 66°, by 13°. The roll was off by 1.1° in the middle. The height came out 4 to 22 % too large for a phone held in the hand, and about 12 cm too large for one that lay on the floor. That is good enough to begin with, and the fields can be changed by hand.
+
 ## 3. A camera you tracked yourself
 
 With Blender's own tracker, or a camera that came from another program, the shot is solved already, and nothing must move it. For every picture the add-on reads where the scene's camera really is, with its parents and constraints, and how its lens and sensor fit the picture. The copy hangs on a handle on the floor below its first picture. In the tests the copy and the first one agree to less than a five-hundredth of the width of the picture, for wide and upright video, also under a parent that is turned and scaled.
@@ -104,6 +116,8 @@ Where the measured path and the scene drift apart, keyframes on the handle bend 
 
 ## References
 
+- <a id="ref-ransac"></a>M. Fischler, R. Bolles. *Random sample consensus.* Communications of the ACM, 1981. <https://doi.org/10.1145/358669.358692>
+- <a id="ref-hypersim"></a>M. Roberts and others. *Hypersim: a photorealistic synthetic dataset for holistic indoor scene understanding.* ICCV 2021. <https://arxiv.org/abs/2011.02523>
 - <a id="ref-shoemake"></a>K. Shoemake. *Animating rotation with quaternion curves.* SIGGRAPH 1985. <https://doi.org/10.1145/325334.325242>
 
 ---

@@ -119,11 +119,28 @@ class Track(Way):
         self.length = self.frames / self.fps
 
 
-def still(fps, frames, size, high, down, lens):
-    """A camera that stood still. lens: as phones and photo cameras give it. Their pictures have the shape 4 to 3, and a video uses the whole long side."""
-    w, h = size
-    zoom = lens / (43.27 * .8) * max(w, h) / w
-    return Way(fps, [Vector((0, 0, high))], [Euler((math.pi / 2 - down, 0, 0)).to_quaternion()], [zoom * w], frames, w)
+def still(fps, frames, size, high, down, roll, lens):
+    """A camera that stood still."""
+    return Way(fps, [Vector((0, 0, high))], [tilted(down, roll)], [zoomed(lens, *size) * size[0]], frames, size[0])
+
+
+def zoomed(lens, w, h):
+    """Picture widths of a lens as phones and photo cameras give it. Their pictures have the shape 4 to 3, and a video uses the whole long side."""
+    return lens / (43.27 * .8) * max(w, h) / w
+
+
+def tilted(down, roll):
+    return Euler((math.pi / 2 - down, 0, 0)).to_quaternion() @ Quaternion((0, 0, 1), roll)
+
+
+def stand(cam, start, frames, high, down, roll, zoom):
+    """A camera that stood still gets another place over the floor, tilt and lens."""
+    n = max(2, frames)
+    curves(cam, "location", np.tile((0., 0., high), (n, 1)), start)
+    curves(cam, "rotation_quaternion", np.tile(tuple(tilted(down, roll)), (n, 1)), start)
+    curves(cam.data, "lens", np.full((n, 1), 36 * zoom), start)
+    if "lifted" in cam:
+        del cam["lifted"]
 
 
 def copied(scene, cam, fps, frames, size, floor):

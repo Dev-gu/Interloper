@@ -65,7 +65,7 @@ Every finished picture is a file. If rendering stops, *Go on* begins with the fi
 | `test_film.py` | a video from a tripod, one with a track, one without sound and one with a tracked camera; that a person lit "as filmed" has the colours of the clip under AgX, Filmic and Standard; their shadow; a whole render with sound; going on; that your settings come back |
 | `test_people.py` | relief, back and shadow body: feet on the floor, distances, the floor as a ruler, hiding, a wall in the way |
 | `test_pins.py`, `test_jumps.py` | keyframes on the whole shot; leaps of the phone's track are found, fast real movement is not |
-| `test_cut.py`, `test_settle.py`, `test_patch.py`, `test_hands.py` | the rules of the cutout on drawn pictures with known answers |
+| `test_level.py`, `test_cut.py`, `test_settle.py`, `test_patch.py`, `test_hands.py` | the rules of the measuring and the cutout on drawn pictures with known answers |
 | `test_clipview.py`, `test_fixer.py`, `test_close.py` | your clip over the scene, painting by hand, and that no helper outlives Blender |
 
 Tests with drawn pictures prove that a rule does what was meant. They do not prove that it is the right rule for real film.

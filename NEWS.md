@@ -5,6 +5,7 @@ The first release. Cuts people out of ordinary video without a green screen and 
 **Install:** download `interloper.zip` below and drag it into Blender 5.0 or newer. Then press **N** in the 3D view, open the tab **Interloper** and press **Get AI files** once (8.7 GB).
 
 - Takes clips from CamTrack AR, video from a tripod, and video you tracked yourself
+- Measures from the floor in the picture how high a tripod stood and how it was tilted
 - People get a measured shape, a shadow body that follows their limbs, and the light of your scene
 - What was filmed keeps its colours under AgX, Filmic and every other look
 - Click away wrong pieces, paint in missing ones

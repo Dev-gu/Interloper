@@ -9,7 +9,7 @@ Film somebody in a living room. Interloper cuts them out, works out how far away
 | What goes in | What you get |
 |---|---|
 | A clip from the phone app **CamTrack AR** | the camera's movement comes with it |
-| Any video from a **tripod** | you say how high the camera stood |
+| Any video from a **tripod** | height and tilt of the camera are measured from the floor in the picture, or you say them |
 | Any video **you tracked yourself** in Blender | your camera is used exactly as it is |
 
 ## What it does

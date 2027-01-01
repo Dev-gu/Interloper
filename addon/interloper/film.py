@@ -53,9 +53,11 @@ class Film(PropertyGroup):
     plain: EnumProperty(name="Videos without tracking", items=[("STILL", "The camera stood still", "A tripod, or the phone leaned on something. Say below how high it was and how far it looked down"),
                                                               ("SCENE", "Use the scene's camera", "You tracked the shot yourself, with Blender's tracker or another program. The camera of the scene, as it moves from the first picture of the scene on, is taken over exactly")],
                         default="STILL", description="For videos that do not come from CamTrack AR")
-    high: FloatProperty(name="Camera height", default=1.5, min=.02, soft_max=4, unit="LENGTH", description="How high over the floor the camera stood")
-    down: FloatProperty(name="Looks down", default=0, min=math.radians(-89), max=math.radians(89), subtype="ANGLE", description="How far down the camera looked. Negative: up")
-    lens: FloatProperty(name="Lens", default=26, min=8, soft_max=200, subtype="NONE", description="In millimetres, the way phones and photo cameras give it (35 mm equivalent). The main camera of most phones has 23 to 27")
+    high: FloatProperty(name="Camera height", default=1.5, min=.02, soft_max=4, unit="LENGTH", update=lambda s, c: restand(s), description="How high over the floor the camera stood")
+    down: FloatProperty(name="Looks down", default=0, min=math.radians(-89), max=math.radians(89), subtype="ANGLE", update=lambda s, c: restand(s), description="How far down the camera looked. Negative: up")
+    roll: FloatProperty(name="Tipped", default=0, min=math.radians(-90), max=math.radians(90), subtype="ANGLE", update=lambda s, c: restand(s), description="How far the camera was tipped to the side")
+    measure: BoolProperty(name="Measure it from the clip", default=True, description="Before people are cut out the add-on looks for the floor in the clip and sets height and tilt by it. If no floor is seen, what you say here counts")
+    lens: FloatProperty(name="Lens", default=26, min=8, soft_max=200, subtype="NONE", update=lambda s, c: restand(s), description="In millimetres, the way phones and photo cameras give it (35 mm equivalent). The main camera of most phones has 23 to 27")
     ground: FloatProperty(name="Floor height", default=0, unit="LENGTH", description="How high the floor that people stand on lies in your scene")
     steady: BoolProperty(name="Take out tracking jumps", default=True, description="For clips you import from now on: where the phone lost its place for a moment and its track leaps from one picture to the next, the leap is taken out. Fast movement of your own stays as it is")
     show_clip: BoolProperty(name="Show your clip", default=False, update=lambda s, c: clipview.flip(s.id_data, c), description="Looking through the camera of the clip, switches between the scene and what you filmed, at the same picture. Only here in the editor: a render never shows it. Everything can still be moved")
@@ -104,6 +106,7 @@ def pick(f, i):
         f.now = i
         if f.shot != i:
             f.shot = i
+        told_still(f)
 
 
 def picked(f, context):
@@ -112,6 +115,35 @@ def picked(f, context):
         if context.screen and not JOB_LAST.get("still"):
             through(context.scene, True)
             context.scene.frame_set(f.start)
+
+
+BUSY = []
+
+
+def told_still(f):
+    """The fields for a camera that stood still show those of this clip."""
+    q = list(f.camera.get("still") or []) if f.camera else []
+    if len(q) == 4:
+        BUSY.append(1)
+        try:
+            f.high, f.down, f.roll, f.lens = q
+        finally:
+            BUSY.pop()
+
+
+def restand(f):
+    """Somebody changed one of these fields: the camera of the clip follows."""
+    if BUSY or not f.camera or not f.camera.get("still"):
+        return
+    v = bpy.data.movieclips.load(f.video) if os.path.isfile(f.video) else None
+    w, h = v.size if v else (16, 9)
+    if v:
+        bpy.data.movieclips.remove(v)
+    zoom = camtrack.zoomed(f.lens, w, h)
+    camtrack.stand(f.camera, f.start, f.length, f.high, f.down, f.roll, zoom)
+    f.camera["still"] = [f.high, f.down, f.roll, f.lens]
+    f["zoom"] = zoom
+    stow(f)
 
 
 def cut_at(scene, k):
@@ -274,7 +306,7 @@ def bring(scene, path, stack=False):
         t, here = camtrack.copied(scene, scene.camera, rate, many, size, f.ground)
         exact = True
     else:
-        t = camtrack.still(rate, many, size, f.high, f.down, f.lens)
+        t = camtrack.still(rate, many, size, f.high, f.down, f.roll, f.lens)
     if stack and len(f.shots):
         pass
     else:
@@ -292,6 +324,8 @@ def bring(scene, path, stack=False):
     f.length = scene.frame_end
     f["zoom"] = t.at(0)[2]
     f.camera["exact"] = exact
+    if not track and not exact:
+        f.camera["still"] = [f.high, f.down, f.roll, f.lens]
     if track:
         leaps(f, t)
         if f.steady:
@@ -509,6 +543,36 @@ def same_blur(scene, f, folder):
         f.shutter = min(1, (2 * int(n * .45) + open_) / n)  # and all pictures of a faster clip that fall into one of the video
 
 
+def level(scene, after=None):
+    """Looks for the floor in a clip from a camera that stood still, and sets how high it was and how it was tilted."""
+    f = scene.interloper_film
+    if not ai_ready():
+        raise RuntimeError("The AI files are not there yet. Press Get AI files first.")
+    stow(f)
+    out, name, uid = os.path.join(f.folder, "camera"), scene.name, f.uid
+
+    def done():
+        g = bpy.data.scenes[name].interloper_film
+        seen, me = g.now, next((i for i, q in enumerate(reel(g)) if q.uid == uid), None)
+        r = note(os.path.join(out, "level.json"))
+        if me is not None and r.get("sure"):
+            pick(g, me)
+            BUSY.append(1)
+            try:
+                g.high, g.down, g.roll = r["high"], r["down"], r["roll"]
+            finally:
+                BUSY.pop()
+            restand(g)
+            stow(g)
+            pick(g, seen)
+            JOB_LAST["text"] = "The camera stood %.2f m high and looked %.0f degrees %s" % (r["high"], abs(math.degrees(r["down"])), "down" if r["down"] >= 0 else "up")
+        elif me is not None:
+            JOB_LAST["text"] = "No floor is seen in the clip. Say by hand how the camera stood"
+        if after:
+            after()
+    begin("level", [os.path.join(HERE, "ai", "level.py"), ai_folder(), f.video, out, "%.5f" % f.get("zoom", .75)], out, done)
+
+
 def cut(scene, after=None):
     f = scene.interloper_film
     if not ai_ready():
@@ -554,8 +618,13 @@ def cut_all(scene, which):
     def each(i=0):
         s = bpy.data.scenes[name]
         if i < len(which):
-            pick(s.interloper_film, which[i])
-            cut(s, lambda: each(i + 1))
+            f = s.interloper_film
+            pick(f, which[i])
+            go = lambda: (pick(f, which[i]), cut(s, lambda: each(i + 1)))
+            if f.measure and f.camera.get("still"):
+                level(s, go)
+            else:
+                go()
     each()
 
 
@@ -1289,6 +1358,16 @@ class INTERLOPER_OT_cut(HasClip, Operator):
         cut(context.scene)
 
 
+class INTERLOPER_OT_level(HasClip, Operator):
+    """Looks for the floor in the clip and sets how high the camera stood and how it was tilted. Takes under a minute. Cut people out again afterwards"""
+    bl_idname, bl_label = "interloper.level", "Measure from the clip"
+
+    def go(self, context):
+        if not context.scene.interloper_film.camera.get("still"):
+            raise RuntimeError("This clip has a camera that was tracked")
+        level(context.scene)
+
+
 class INTERLOPER_OT_halt(Op, Operator):
     """Stops the work that is running in the background and lets go of its files"""
     bl_idname, bl_label = "interloper.halt", "Stop this work"
@@ -1421,7 +1500,7 @@ class INTERLOPER_PT_bring(Side, Panel):
         k = c.box().column()
         k.label(text="Videos without tracking")
         k.prop(f, "plain", text="")
-        for p in ("high", "down", "lens") if f.plain == "STILL" else ("ground",):
+        for p in ("measure", "high", "down", "roll", "lens") if f.plain == "STILL" else ("ground",):
             k.prop(f, p)
 
 
@@ -1477,6 +1556,12 @@ class INTERLOPER_PT_place(Side, Panel):
             return
         if len(f.shots) > 1:
             c.label(text="Clip %d: %s" % (f.now + 1, f.shots[f.now].name), icon="FILE_MOVIE")
+        if f.camera and f.camera.get("still"):
+            k = c.box().column(align=True)
+            k.label(text="How the camera stood", icon="CAMERA_DATA")
+            for p in ("high", "down", "roll", "lens"):
+                k.prop(f, p)
+            k.operator("interloper.level", icon="VIEWZOOM")
         r = c.row(align=True)
         r.scale_y = 1.4
         r.operator("interloper.move", text="Move", icon="ORIENTATION_GLOBAL").how = "MOVE"
@@ -1536,7 +1621,7 @@ class INTERLOPER_PT_video(Side, Panel):
 
 
 CLASSES = (Shot, Film, INTERLOPER_AP_settings, INTERLOPER_OT_ai, INTERLOPER_OT_clip, INTERLOPER_OT_next, INTERLOPER_OT_row, INTERLOPER_OT_show_clip, INTERLOPER_OT_in_front, INTERLOPER_OT_drop, INTERLOPER_FH_clip, INTERLOPER_OT_land, INTERLOPER_OT_check,
-           INTERLOPER_OT_move, INTERLOPER_OT_pin, INTERLOPER_OT_steady, INTERLOPER_OT_group, INTERLOPER_OT_hide_person, INTERLOPER_OT_take, INTERLOPER_OT_calm, INTERLOPER_OT_put_back, INTERLOPER_OT_cut, INTERLOPER_OT_halt, INTERLOPER_OT_look, INTERLOPER_OT_render,
+           INTERLOPER_OT_move, INTERLOPER_OT_pin, INTERLOPER_OT_steady, INTERLOPER_OT_group, INTERLOPER_OT_hide_person, INTERLOPER_OT_take, INTERLOPER_OT_calm, INTERLOPER_OT_put_back, INTERLOPER_OT_cut, INTERLOPER_OT_level, INTERLOPER_OT_halt, INTERLOPER_OT_look, INTERLOPER_OT_render,
            INTERLOPER_PT_film, INTERLOPER_PT_bring, INTERLOPER_PT_people, INTERLOPER_PT_place, INTERLOPER_PT_video)
 
 
