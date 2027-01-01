@@ -191,11 +191,43 @@ def through(scene, light):
     return np.clip(a[:, 1], 0, 1) ** (1 / max(v.gamma, .01))
 
 
-def looks(scene, n=400):
+def shown(scene, light):
+    """The same as through, for a Blender that brings no colour library for Python: saves a strip of greys as a picture and looks at it."""
+    import tempfile
+    n, v, t = len(light), scene.view_settings, bpy.data.scenes.new("Interloper look")
+    im = bpy.data.images.new("Interloper look", n, 1, float_buffer=True)
+    fd, p = tempfile.mkstemp(".png")
+    os.close(fd)
+    back_ = None
+    try:
+        t.display_settings.display_device = scene.display_settings.display_device
+        w = t.view_settings
+        w.view_transform, w.look, w.gamma, w.exposure = v.view_transform, v.look, v.gamma, 0
+        im.colorspace_settings.name = "Linear Rec.709"
+        a = np.ones((n, 4), np.float32)
+        a[:, :3] = light[:, None]
+        im.pixels.foreach_set(a.ravel())
+        q = t.render.image_settings
+        q.file_format, q.color_mode, q.color_depth = "PNG", "RGB", "16"
+        im.save_render(p, scene=t)
+        back_ = bpy.data.images.load(p, check_existing=False)
+        back_.colorspace_settings.name = "Non-Color"
+        a = np.empty(n * 4, np.float32)
+        back_.pixels.foreach_get(a)
+        return a.reshape(n, 4)[:, 1].copy()
+    finally:
+        for o in (im, back_):
+            if o:
+                bpy.data.images.remove(o)
+        bpy.data.scenes.remove(t)
+        os.remove(p)
+
+
+def looks(scene, n=400, see=None):
     """What the scene's look makes of brightness: how much light it takes so that each of 21 greys, evenly spread from black to white, arrives in the picture as it was filmed.
     It is measured, so that every look works, also those of a studio's own color setup."""
     light = np.exp(np.linspace(np.log(.0005), np.log(60), n))
-    seen = np.maximum.accumulate(through(scene, light)) + np.arange(n) * 1e-7
+    seen = np.maximum.accumulate((see or through)(scene, light)) + np.arange(n) * 1e-7
     grey = np.linspace(0, 1, 21)
     grey[0] = .02
     true = np.where(grey < .04045, grey / 12.92, ((grey + .055) / 1.055) ** 2.4)
@@ -205,8 +237,9 @@ def looks(scene, n=400):
 LOOKS = {}
 
 
-def gains(scene):
-    """How bright the filmed picture has to shine so that it looks like the clip again in the render. What the scene does to all colors at the end is undone for it, the exposure too."""
+def gains(scene, starting=False):
+    """How bright the filmed picture has to shine so that it looks like the clip again in the render. What the scene does to all colors at the end is undone for it, the exposure too.
+    starting: a render begins right now, and nothing may be made or removed."""
     obs = [o for o in scene.objects if o.get("interloper_person") and "film_gain" in o]
     if not obs:
         return
@@ -214,7 +247,12 @@ def gains(scene):
     key = scene.display_settings.display_device, v.view_transform, v.look, round(v.gamma, 4)
     if key not in LOOKS:
         try:
-            LOOKS[key] = looks(scene)
+            try:
+                LOOKS[key] = looks(scene)
+            except ImportError:
+                if starting:
+                    return
+                LOOKS[key] = looks(scene, see=shown)
         except Exception as e:  # the colour files say what goes wrong in ways of their own
             print("Interloper: the look of this scene could not be measured:", e)
             LOOKS[key] = np.ones(21)

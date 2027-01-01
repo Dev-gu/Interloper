@@ -1,15 +1,11 @@
-## Interloper 1.0.0
+## Interloper 1.1.0
 
-The first release. Cuts people out of ordinary video without a green screen and stands them in your own 3D scene in Blender.
+Faster, and better under lamps.
 
-**Install:** download `interloper.zip` below and drag it into Blender 5.0 or newer. Then press **N** in the 3D view, open the tab **Interloper** and press **Get AI files** once (8.7 GB).
+- **Much less waiting after people are followed.** On a test clip of 67 pictures, everything after that step went from about 6 minutes to a little over 2, and every picture came out exactly the same
+- **Dark hair stays dark under a lamp.** A lamp behind somebody lays a pale veil over their head. It is now measured and taken away. Clips without such a lamp do not change
+- **Fixed: Blender could close** when a script changed the scene right before a render
 
-- Takes clips from CamTrack AR, video from a tripod, and video you tracked yourself
-- Measures from the floor in the picture how high a tripod stood and how it was tilted
-- People get a measured shape, a shadow body that follows their limbs, and the light of your scene
-- What was filmed keeps its colours under AgX, Filmic and every other look
-- Click away wrong pieces, paint in missing ones
-- Puts the shot on your floor and checks whether the walk fits
-- Several clips in a row, with sound, rendered to one video
+**Install:** download `interloper.zip` below and drag it into Blender 5.0 or newer. If you have 1.0.0, it is replaced. The AI files stay as they are. To get the better hair in a clip you already have, press *Cut people out* again.
 
 Needs Windows and an NVIDIA graphics card, best with 12 GB. Two of the AI models may only be used non-commercially: see [THIRD_PARTY.md](https://github.com/Dev-gu/Interloper/blob/main/THIRD_PARTY.md).

@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "interloper"
-version = "1.0.0"
+version = "1.1.0"
 name = "Interloper"
 tagline = "Cut people out of video and stand them in your 3D scene"
 maintainer = "Dev-gu"

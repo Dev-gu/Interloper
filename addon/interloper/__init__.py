@@ -28,7 +28,7 @@ def listen():
 
 @persistent
 def rendering(scene, *_):
-    film.person.gains(scene)
+    film.person.gains(scene, starting=True)
 
 
 @persistent

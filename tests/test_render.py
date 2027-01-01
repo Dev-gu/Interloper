@@ -41,4 +41,7 @@ for look in ("AgX - Punchy", "AgX - Low Contrast", "AgX - Medium High Contrast")
     y = m.node_tree.nodes[person.TONE].mapping.curves[0].points[10].location[1] * person.MOST
     print("TEST ok   it renders, and the clip fits the look", look, round(y, 3))
 bad = (len(bpy.data.scenes), len(bpy.data.images)) != count and not any(i.name == "Render Result" for i in bpy.data.images)
+with_, without = person.looks(s), person.looks(s, see=person.shown)
+print("TEST", "ok  " if abs(with_ / without - 1).max() < .02 else "BAD ", "both ways of measuring a look agree", round(float(abs(with_ / without - 1).max()), 4))
+bad += abs(with_ / without - 1).max() >= .02
 print("TEST done, %d bad" % bad)
