@@ -181,7 +181,10 @@ class Finder:
         from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
         self.pr = AutoProcessor.from_pretrained(M("finder"))
         self.m = AutoModelForZeroShotObjectDetection.from_pretrained(M("finder")).to(DEV).eval()
-        self.each, self.read, self.whole = 1, {}, {}
+        self.each, self.read, self.whole, self.asked = 1, {}, {}, {}
+        G = sys.modules[type(self.m).__module__]
+        if hasattr(G, "torch_compilable_check"):  # every layer waits for the graphics card only to compare two sizes that always fit
+            G.torch_compilable_check = lambda *a, **k: None
         see, words = self.m.model.backbone.forward, self.m.model.text_backbone.forward
 
         def once(pixels, mask):
@@ -209,7 +212,7 @@ class Finder:
         """All the questions (text, least) about one picture together: a list of finds for each."""
         h, w = f.shape[:2]
         x, n = x or self.ready(f), len(asks)
-        t = self.pr.tokenizer([q for q, _ in asks], padding=True, return_tensors="pt").to(DEV)
+        t = self.words(tuple(q for q, _ in asks))[0]
         self.each = n
         try:
             with torch.inference_mode():
@@ -225,37 +228,46 @@ class Finder:
     def __call__(self, f, text, least):
         return self.many(f, [(text, least)])[0]
 
-    def names(self, f):
-        """For every box in the picture: how much it looks like a part of a person, and like the best of all other things."""
+    def words(self, text):
+        """The questions the way the model reads them, and for each of them which pieces belong to which word."""
+        if text not in self.asked:
+            t, every = self.pr.tokenizer(list(text), padding=True, return_tensors="pt"), []
+            for ids in t["input_ids"].tolist():
+                words, one = [], []
+                for k, w in enumerate(self.pr.tokenizer.convert_ids_to_tokens(ids)):
+                    if w == ".":
+                        words.append(torch.tensor(one, dtype=torch.long, device=DEV))
+                        one = []
+                    elif w not in ("[CLS]", "[SEP]", "[PAD]"):
+                        one.append(k)
+                every.append(words)
+            self.asked[text] = t.to(DEV), every
+        return self.asked[text]
+
+    def sized(self, f):
+        """A picture the way names() wants to see it."""
         from PIL import Image
-        lists = [THING[k::5] for k in range(5)]
-        text = [". ".join(PART + q) + "." for q in lists]
-        x = self.pr(images=[Image.fromarray(rgb(f))], text=text[0], size={"shortest_edge": 512, "longest_edge": 900}, return_tensors="pt")
-        t = self.pr.tokenizer(text, padding=True, return_tensors="pt")
+        return self.pr(images=[Image.fromarray(rgb(f))], text="a person.", size={"shortest_edge": 512, "longest_edge": 900}, return_tensors="pt")
+
+    def names(self, x):
+        """For every box in the picture, as sized() gives it: how much it looks like a part of a person, and like the best of all other things."""
+        t, every = self.words(tuple(". ".join(PART + THING[k::5]) + "." for k in range(5)))
         self.each = 5
         try:
             with torch.inference_mode():
-                y = self.m(pixel_values=x["pixel_values"].to(DEV).expand(5, -1, -1, -1), pixel_mask=x["pixel_mask"].to(DEV).expand(5, -1, -1), **t.to(DEV))
+                y = self.m(pixel_values=x["pixel_values"].to(DEV).expand(5, -1, -1, -1), pixel_mask=x["pixel_mask"].to(DEV).expand(5, -1, -1), **t)
                 p, box = y.logits.sigmoid(), y.pred_boxes
         finally:
             self.each = 1
         yes, no = [], []
         for n in range(5):
-            words, one = [], []
-            for k, w in enumerate(self.pr.tokenizer.convert_ids_to_tokens(t["input_ids"][n].tolist())):
-                if w == ".":
-                    words.append(p[n][:, one].mean(-1))
-                    one = []
-                elif w not in ("[CLS]", "[SEP]", "[PAD]"):
-                    one.append(k)
-            words = torch.stack(words, -1)
+            words = torch.stack([p[n][:, one].mean(-1) for one in every[n]], -1)
             yes.append(words[:, :len(PART)].max(-1)[0])
             no.append(words[:, len(PART):].max(-1)[0])
         return torch.stack(yes).cpu().numpy(), torch.stack(no).cpu().numpy(), box.cpu().numpy()
 
-    def human(self, f, a):
-        """What is under the outline: does it look more like a part of a person than like anything else? Above 0 if so.
-        Asked twice: alone on grey, and in the whole picture."""
+    def cut(self, f, a):
+        """What human() needs: what is under the outline alone on grey and the whole picture, as the model wants to see them, and where it is."""
         y, x = np.where(a > 127)
         if len(x) < 50:
             return None
@@ -267,10 +279,19 @@ class Finder:
         n = max(h, w)
         z = np.full((n, n, 3), 128, np.uint8)
         z[(n - h) // 2:(n - h) // 2 + h, (n - w) // 2:(n - w) // 2 + w] = c
-        yes, no, _ = self.names(cv2.resize(z, (640, 640)))
+        return self.sized(cv2.resize(z, (640, 640))), None if id(f) in self.whole else self.sized(f), (H, W, x0, x1, y0, y1)
+
+    def human(self, f, a, ready=None):
+        """What is under the outline: does it look more like a part of a person than like anything else? Above 0 if so.
+        Asked twice: alone on grey, and in the whole picture. ready: what cut() gave, if that was made ahead."""
+        q = ready or self.cut(f, a)
+        if q is None:
+            return None
+        small, large, (H, W, x0, x1, y0, y1) = q
+        yes, no, _ = self.names(small)
         alone = float((yes.max(1) - no.max(1)).min())
         if id(f) not in self.whole:  # the pictures of the clip stay where they are
-            self.whole[id(f)] = self.names(f)
+            self.whole[id(f)] = self.names(large or self.sized(f))
         yes, no, b = self.whole[id(f)]
         l, r, t, u = (b[..., 0] - b[..., 2] / 2) * W, (b[..., 0] + b[..., 2] / 2) * W, (b[..., 1] - b[..., 3] / 2) * H, (b[..., 1] + b[..., 3] / 2) * H
         both = np.maximum(0, np.minimum(r, x1) - np.maximum(l, x0)) * np.maximum(0, np.minimum(u, y1) - np.maximum(t, y0))
@@ -429,7 +450,8 @@ def tracker():
     with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet):
         net = build("configs/sam2matting-sam2.1base+.yaml", M("sam2matting/base_plus.pt"), device=DEV)
     net.fill_hole_area = 0
-    real, net.seen = net._get_image_feature, {}
+    net._get_orig_video_res_output = lambda state, masks: (masks, None)  # the hard outline in the size of the clip: nobody looks at it
+    real, net.seen, net.start = net._get_image_feature, {}, 0
 
     def features(inference_state, frame_idx, batch_size):
         """Somebody else in the same picture: it was looked at already. Kept in the computer's memory, as many as there is room for."""
@@ -442,6 +464,10 @@ def tracker():
                 real(st, i, batch_size)
                 q = st["cached_features"][i][1]
                 small = q["backbone_fpn"]
+                if len(net.seen) >= room() / sum(t.numel() * t.element_size() for t in small):  # full: what lies furthest from where somebody is followed from makes room for what is nearer
+                    far = max(net.seen, key=lambda k: abs(k - net.start), default=i)
+                    if abs(far - net.start) > abs(i - net.start):
+                        del net.seen[far]
                 if len(net.seen) < room() / sum(t.numel() * t.element_size() for t in small):
                     net.places = getattr(net, "places", None) or [t.clone() for t in q["vision_pos_enc"]]  # the same for every picture
                     net.seen[i] = [t.cpu() for t in small], net.places
@@ -479,7 +505,7 @@ class Pictures:
 def trail(net, fr, start, mask, fps, busy, known, step):
     """Follows what is under the mask both ways until it has been out of sight for a while, or until busy(picture, alpha) says it is somebody followed already.
     Gives up early on what is not recognised as a person any more."""
-    out = {}
+    out, net.start = {}, start
     q = torch.from_numpy(mask.astype(np.float32) * 20 - 10)[None, None]
     q = torch.nn.functional.interpolate(q, (256, 256), mode="bilinear", align_corners=False).to(DEV)
     with torch.inference_mode(), torch.autocast(DEV, dtype=torch.bfloat16, enabled=DEV == "cuda"):
@@ -495,7 +521,7 @@ def trail(net, fr, start, mask, fps, busy, known, step):
                 old = st["output_dict_per_obj"][0]["non_cond_frame_outputs"]
                 for j in [j for j in old if abs(j - i) > 40]:  # it never looks back that far
                     del old[j]
-                gone = gone + 1 if (p > 127).mean() < .0005 or busy(i, p) else 0
+                gone = gone + 1 if cv2.countNonZero(cv2.compare(p, 127, cv2.CMP_GT)) / p.size < .0005 or busy(i, p) else 0
                 if i % step == 0:
                     lost = 0 if known(i, p[::4, ::4] > 127) else lost + 1
                 if gone > fps * .7 or lost * step > 1.5 * fps:  # a second and a half
@@ -514,7 +540,9 @@ def trail(net, fr, start, mask, fps, busy, known, step):
 def somebody(ask, fr, soft):
     """Over the whole time it is followed: how much more like a person than like anything else. Above 0 if so."""
     ks = sorted(soft)
-    v = [q for q in (ask.human(fr[ks[int(len(ks) * (n + .5) / 7)]], soft[ks[int(len(ks) * (n + .5) / 7)]]) for n in range(7)) if q]
+    ks = [ks[int(len(ks) * (n + .5) / 7)] for n in range(7)]
+    with ThreadPoolExecutor(3) as e:  # the pictures are made ready while the graphics card works on the ones before
+        v = [q for q in (ready and ask.human(fr[k], soft[k], ready) for k, ready in zip(ks, e.map(lambda k: ask.cut(fr[k], soft[k]), ks))) if q]
     return float(np.mean(v)) if v else -1.
 
 
