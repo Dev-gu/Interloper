@@ -23,15 +23,17 @@ What the camera did while filming comes from one of these:
 |---|---|
 | **CamTrack AR** (phone app) | Pick the ZIP it exports. Camera, lens and movement are in it |
 | **Tripod** or a phone leaned on something | Open *Import settings*. Under *Videos without tracking* choose *The camera stood still* and say which lens it had. Where the floor can be seen, height and tilt are measured from the clip |
-| **You tracked it** in Blender or elsewhere | Make that camera the scene's camera. Choose *Use the scene's camera*, and set *Floor height* to where your floor is. The first picture of the scene has to be the first one of the video |
+| **You tracked it** in Blender or elsewhere | Make that camera the scene's camera and press *Use the tracked camera*. The clip behind it is found by itself, with the picture it starts at and the bend of its lens. Set *Floor height* in *Import settings* first, if your floor is not at 0. If the clip is not in the scene you are asked for it, and its first picture goes to the first one of the scene |
 
 Other settings, before you import:
 
-- **Video size** and **Pictures a second**: smaller and fewer render faster.
+- **Video size** and **Pictures a second**: smaller and fewer render faster. *Like my scene* in both leaves your scene as it is, also its length and motion blur. With a tracked camera that is always so.
 - **Take out tracking jumps**: where the phone lost its place for a moment, the jerk is taken out.
 - **Camera only, no people**: takes just the movement of the camera.
 
 The clip's files go into a folder beside it, called like the clip with *Interloper* behind it.
+
+Every clip also lies in your file as an ordinary Blender movie clip, behind its camera and at its place on the timeline, with its display off. Blender and other add-ons find it there. It is left out when the scene runs at another speed than the clip.
 
 ## Putting it in your scene
 

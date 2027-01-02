@@ -43,7 +43,7 @@ for k,(x,r) in {1:((0,0,1),(1.2,0,0)),N:((1,.5,1.2),(1.4,.1,.6))}.items():
     for q in('location','rotation_euler'):u.keyframe_insert(q,frame=k)
 f.plain,f.ground='SCENE',.25
 for path,(w,h) in((v,(W,H)),(silent,(90,160))):
-    s.camera=u;film.bring(s,path);s.render.resolution_x,s.render.resolution_y=w,h;worst=0;dg=bpy.context.evaluated_depsgraph_get()
+    s.render.resolution_x,s.render.resolution_y=w,h;s.camera=u;film.bring(s,path);worst=0;dg=bpy.context.evaluated_depsgraph_get()
     for k in range(1,f.length+1):
         s.frame_set(k);bpy.context.view_layer.update()
         for z in((0,0,-3),(1,.4,-4)):

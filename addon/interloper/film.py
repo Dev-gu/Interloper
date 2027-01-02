@@ -17,7 +17,7 @@ from .work import HERE, JOB, JOB_LAST, LEASH, ai_folder, ai_ready, begin, end_wo
 
 AWAY = -300.
 OWN = ("clip", "folder", "video", "camera", "place", "person", "start", "length", "uid", "shutter")
-EXTRA = ("zoom", "outdated")
+EXTRA = ("zoom", "outdated", "pace")
 GLOB = "*.zip;*.hfcs;*.mp4;*.mov;*.m4v"
 
 
@@ -43,6 +43,8 @@ class Film(PropertyGroup):
     length: IntProperty()
     uid: IntProperty()
     shutter: FloatProperty()
+    origin: IntProperty(default=1)  # the picture of the timeline the first clip begins at
+    mine: BoolProperty()  # the scene was there first: its length, speed, size and blur are left alone
     clip: StringProperty(name="Clip", subtype="FILE_PATH")
     folder: StringProperty(name="Folder", subtype="DIR_PATH", description="Where the cutout and the video go")
     video: StringProperty()
@@ -51,7 +53,7 @@ class Film(PropertyGroup):
     person: PointerProperty(type=bpy.types.Object)
     only: BoolProperty(name="Camera only, no people", default=False, update=lambda s, c: shown(s.id_data), description="Takes only the camera movement from the clip. Nobody is cut out or shown. The sound of the clip stays")
     plain: EnumProperty(name="Videos without tracking", items=[("STILL", "The camera stood still", "A tripod, or the phone leaned on something. Say below how high it was and how far it looked down"),
-                                                              ("SCENE", "Use the scene's camera", "You tracked the shot yourself, with Blender's tracker or another program. The camera of the scene, as it moves from the first picture of the scene on, is taken over exactly")],
+                                                              ("SCENE", "Use the scene's camera", "You tracked the shot yourself, with Blender's tracker or another program. The camera of the scene is taken over exactly, with the bend of its lens if the clip it was tracked with is in the scene. Your frame range, frame rate, size and motion blur stay as they are")],
                         default="STILL", description="For videos that do not come from CamTrack AR")
     high: FloatProperty(name="Camera height", default=1.5, min=.02, soft_max=4, unit="LENGTH", update=lambda s, c: restand(s), description="How high over the floor the camera stood")
     down: FloatProperty(name="Looks down", default=0, min=math.radians(-89), max=math.radians(89), subtype="ANGLE", update=lambda s, c: restand(s), description="How far down the camera looked. Negative: up")
@@ -62,8 +64,8 @@ class Film(PropertyGroup):
     steady: BoolProperty(name="Take out tracking jumps", default=True, description="For clips you import from now on: where the phone lost its place for a moment and its track leaps from one picture to the next, the leap is taken out. Fast movement of your own stays as it is")
     show_clip: BoolProperty(name="Show your clip", default=False, update=lambda s, c: clipview.flip(s.id_data, c), description="Looking through the camera of the clip, switches between the scene and what you filmed, at the same picture. Only here in the editor: a render never shows it. Everything can still be moved")
     clip_mix: FloatProperty(name="Scene to clip", default=1, min=0, max=1, subtype="FACTOR", update=lambda s, c: clipview.mix(s.id_data), description="0 shows only the scene, 1 only your clip, in between both on top of each other")
-    rate: EnumProperty(name="Pictures a second", items=[("CLIP", "Like the clip", "Every picture of the recording"), ("30", "30", "Half as many to render if the phone recorded 60"), ("24", "24", "Like cinema")], default="CLIP", description="Used when a clip is imported")
-    tall: EnumProperty(name="Video size", items=[("CLIP", "Like the clip", "The size of the recording"), ("1080", "1080 lines", "Same shape, 1080 lines"), ("720", "720 lines", "Same shape, 720 lines")], default="CLIP", description="Used when a clip is imported")
+    rate: EnumProperty(name="Pictures a second", items=[("CLIP", "Like the clip", "Every picture of the recording. Sets the scene to that speed"), ("SCENE", "Like my scene", "Your scene keeps its speed"), ("30", "30", "Half as many to render if the phone recorded 60"), ("24", "24", "Like cinema")], default="CLIP", description="Used when a clip is imported")
+    tall: EnumProperty(name="Video size", items=[("CLIP", "Like the clip", "The size of the recording. Sets the scene to that size"), ("SCENE", "Like my scene", "Your scene keeps its size"), ("1080", "1080 lines", "Same shape, 1080 lines"), ("720", "720 lines", "Same shape, 720 lines")], default="CLIP", description="Used when a clip is imported")
     sharp: EnumProperty(name="Cutout detail", items=[("720", "Fast", "720 lines"), ("960", "Good", "960 lines"), ("1440", "Best", "Up to 1440 lines, needs more memory")], default="960")
     even: FloatProperty(name="Even out light", default=1, min=0, max=1, subtype="FACTOR", description="Takes changes of brightness and color of the light in the clip off the person, so that only your scene lights them. Press Cut people out to apply")
     crisp: FloatProperty(name="Sharpen", default=.5, min=0, max=1, subtype="FACTOR", description="Brings fine detail of the person back. Press Cut people out to apply")
@@ -156,14 +158,17 @@ def match(scene, rate, size):
     """Same shape, size and speed as the recording, so both can be laid over each other later."""
     f, r = scene.interloper_film, scene.render
     w, h = size
-    if f.tall != "CLIP" and int(f.tall) < h:
+    if f.tall not in ("CLIP", "SCENE") and int(f.tall) < h:
         w, h = round(w * int(f.tall) / h / 2) * 2, int(f.tall)
-    r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100
-    r.pixel_aspect_x = r.pixel_aspect_y = 1
-    rate = rate if f.rate == "CLIP" or float(f.rate) > rate else float(f.rate)
-    r.fps = max(1, round(rate))
-    r.fps_base = r.fps / rate if abs(r.fps - rate) > .01 else 1
-    r.use_motion_blur = True
+    if f.tall != "SCENE":
+        r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100
+        r.pixel_aspect_x = r.pixel_aspect_y = 1
+    if f.rate != "SCENE":
+        rate = rate if f.rate == "CLIP" or float(f.rate) > rate else float(f.rate)
+        r.fps = max(1, round(rate))
+        r.fps_base = r.fps / rate if abs(r.fps - rate) > .01 else 1
+    if not f.mine:
+        r.use_motion_blur = True
 
 
 def about(video):
@@ -180,16 +185,20 @@ def stage(scene):
     """Lays all clips one behind the other on the timeline, each a hard cut: the camera changes, and whoever belongs to another clip is out of the way."""
     f = scene.interloper_film
     stow(f)
-    row, at = [q for q in reel(f) if q.camera], 1
+    row, at = [q for q in reel(f) if q.camera], f.origin
     for m in [m for m in scene.timeline_markers if m.name.startswith("Interloper clip")]:
         scene.timeline_markers.remove(m)
     if not row:
         sound(scene)
+        clipview.leave(scene)
         return
     for q in row:
         shift(q, at)
         at += q.length
-    scene.frame_start, scene.frame_end = 1, at - 1
+    if not f.mine:
+        scene.frame_start, scene.frame_end = f.origin, at - 1
+    elif len(row) > 1:  # whatever is added has to be seen, too
+        scene.frame_end = max(scene.frame_end, at - 1)
     for n, q in enumerate(row):
         a, b = q.start, q.start + q.length - 1
         keys(q.camera, "delta_location", 2, [(a - 1, AWAY), (a - .5, 0.), (b + .5, AWAY)] if len(row) > 1 else [])
@@ -210,6 +219,7 @@ def stage(scene):
     through(scene, True)
     stow(f)
     sound(scene)
+    clipview.leave(scene)
     if f.show_clip:
         clipview.lay(scene)
 
@@ -286,8 +296,8 @@ def shown(scene):
             b.hide_render = b.hide_viewport = b["interloper_body"].hide_render
 
 
-def bring(scene, path, stack=False):
-    """stack: goes on after the clips that are there. Otherwise a new film begins with this one. Comes back with how many pictures of camera movement there are."""
+def bring(scene, path, stack=False, tracked=None):
+    """tracked: the camera of the scene filmed it. stack: goes on after the clips that are there. Otherwise a new film begins with this one. Comes back with how many pictures of camera movement there are."""
     f = scene.interloper_film
     stow(f)
     path = bpy.path.abspath(path)
@@ -295,16 +305,21 @@ def bring(scene, path, stack=False):
     folder = os.path.join(os.path.dirname(path.rstrip("\\/")), name + " Interloper")
     track, video = camtrack.find(path, os.path.join(folder, "clip"))
     rate, many, size = about(video)
-    here, exact = None, False
-    if track:
+    here, exact, first = None, False, scene.frame_start
+    tracked = f.plain == "SCENE" and not track if tracked is None else tracked
+    if track and not tracked:
         t = camtrack.Track(track)
-    elif f.plain == "SCENE":
+    elif tracked:
         if not scene.camera:
             raise RuntimeError("The scene has no camera. Track the shot first, or choose The camera stood still")
         if scene.camera in [q.camera for q in reel(f)]:
             raise RuntimeError("The camera of the scene belongs to another clip. Make the camera you tracked the scene's camera first (View, Cameras, Set Active Object as Camera)")
-        t, here = camtrack.copied(scene, scene.camera, rate, many, size, f.ground)
-        exact = True
+        clip = camtrack.behind(scene, scene.camera)
+        if clip and camtrack.same(bpy.path.abspath(clip.filepath)) != camtrack.same(video):
+            clip = None
+        first = camtrack.first(clip) if clip else first
+        t, here = camtrack.copied(scene, scene.camera, many, f.ground, first, clip)
+        track, exact = None, True
     else:
         t = camtrack.still(rate, many, size, f.high, f.down, f.roll, f.lens)
     if stack and len(f.shots):
@@ -313,15 +328,18 @@ def bring(scene, path, stack=False):
         for q in reel(f):
             drop(q)
         f.shots.clear()
+        f.origin, f.mine = first, exact or f.tall == f.rate == "SCENE"
     f.shots.add().uid = max((q.uid for q in f.shots), default=0) + 1
     f.now = f.shot = len(f.shots) - 1
     copy(f.shots[f.now], f)
     f.clip, f.folder, f.video, f.start = path, folder, video, 1
-    if len(f.shots) == 1:
+    if len(f.shots) == 1 and not exact:
         match(scene, rate, size)
-    f.shutter = blur(scene, rate)
+    f.shutter = 0 if f.mine else blur(scene, rate)
+    if exact:  # one picture of the clip for each of the scene, whatever speed the scene says
+        f["pace"] = rate
     f.place, f.camera = camtrack.make_camera(t, scene, "Clip" if len(f.shots) == 1 else "Clip %d" % len(f.shots))
-    f.length = scene.frame_end
+    f.length = camtrack.many(t, scene)
     f["zoom"] = t.at(0)[2]
     f.camera["exact"] = exact
     if not track and not exact:
@@ -433,9 +451,12 @@ def drop(f):
     for o in list(f.place.children) if f.place else ():
         if o != f.camera and o not in own:
             leave(o)
+    lens = f.camera.data if f.camera else None
     for o in (*own, f.camera, f.place):
         if o:
             bpy.data.objects.remove(o)
+    if lens and not lens.users:  # it would hold on to the clip
+        bpy.data.cameras.remove(lens)
 
 
 def join_group(f, scene, obs):
@@ -537,7 +558,7 @@ def same_blur(scene, f, folder):
     """The scene smears exactly as long as the phone's own shutter was open, which was measured in the clip."""
     i = note(os.path.join(folder, "clip.json"))
     own, open_ = i.get("source"), i.get("shutter")
-    if own and open_:
+    if own and open_ and not scene.interloper_film.mine:
         r = scene.render
         n = own / (r.fps / r.fps_base)
         f.shutter = min(1, (2 * int(n * .45) + open_) / n)  # and all pictures of a faster clip that fall into one of the video
@@ -605,7 +626,7 @@ def cut(scene, after=None):
             JOB_LAST["text"] = "Nobody was found in this clip"
         if after:
             after()
-    fps = scene.render.fps / scene.render.fps_base
+    fps = f.get("pace") or scene.render.fps / scene.render.fps_base
     os.makedirs(out, exist_ok=True)
     person.way(f.camera, f.start, max(1, f.length), os.path.join(out, "camera.json"))
     begin("cutout", [os.path.join(HERE, "ai", "cutout.py"), ai_folder(), f.video, out, str(fps), f.sharp, "%.5f" % f.get("zoom", .75), "%.3f" % f.even, "%.3f" % f.crisp], out, done, (os.path.join(HERE, "ai", "cutout.py"), os.path.join(HERE, "ai", "pose.py"), f.video), older=bool(after))
@@ -936,9 +957,58 @@ class INTERLOPER_OT_clip(Pick, Operator):
         for i, p in enumerate(self.chosen()):
             n += bring(s, p, i > 0)
         look(context)
-        self.report({"INFO"}, "%d pictures" % n)
+        self.report(*told(s, n))
         if self.cut and not s.interloper_film.only:
             cut_all(s, list(range(len(s.interloper_film.shots))))
+
+
+def told(scene, n):
+    """What to say after an import: where a scene that keeps its own settings does not go with the clip."""
+    f, r = scene.interloper_film, scene.render
+    if not f.mine:
+        return {"INFO"}, "%d pictures%s" % (n, "" if "SCENE" in (f.tall, f.rate) else ". Size, speed and length of the scene are set to go with the clip")
+    a, b = f.start, f.start + f.length - 1
+    w, h = about(f.video)[2]
+    if abs(w / h / (r.resolution_x * r.pixel_aspect_x / (r.resolution_y * r.pixel_aspect_y)) - 1) > .01:
+        return {"WARNING"}, "%d pictures. Your scene has another shape than the clip: %d x %d, the clip %d x %d" % (n, r.resolution_x, r.resolution_y, w, h)
+    if scene.frame_start > a or scene.frame_end < b:
+        return {"INFO"}, "The clip runs from picture %d to %d, your scene from %d to %d. Your settings were left alone" % (a, b, scene.frame_start, scene.frame_end)
+    return {"INFO"}, "%d pictures, from picture %d on. Your scene settings were left alone" % (n, a)
+
+
+class INTERLOPER_OT_tracked(Pick, Operator):
+    """You tracked a shot already, with Blender or any other tracker: takes over the scene's camera exactly as it moves, and the clip behind it. Frame range, frame rate, size and motion blur of your scene stay as they are. If the clip is not in the scene you are asked for it"""
+    bl_idname, bl_label = "interloper.tracked", "Use the tracked camera"
+    filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"})
+    directory: StringProperty(subtype="DIR_PATH", options={"SKIP_SAVE"})
+    files: CollectionProperty(type=OperatorFileListElement, options={"SKIP_SAVE"})
+    filter_glob: StringProperty(default="*.mp4;*.mov;*.m4v", options={"HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        return idle(cls) and foreign(context.scene)
+
+    def invoke(self, context, event):
+        return self.execute(context) if camtrack.behind(context.scene, context.scene.camera) else super().invoke(context, event)
+
+    def go(self, context):
+        s = context.scene
+        path = self.filepath
+        if not path:
+            c = camtrack.behind(s, s.camera)
+            path = bpy.path.abspath(c.filepath) if c else ""
+            if c and c.source != "MOVIE":
+                raise ValueError("The clip behind the camera is a row of pictures. Make a video of it first, with the same number of pictures")
+        if not os.path.isfile(path):
+            raise ValueError("The video behind the camera is not there any more: " + path if path else "Pick the video this camera belongs to")
+        n = bring(s, path, tracked=True)
+        look(context)
+        self.report(*told(s, n))
+
+
+def foreign(scene):
+    """Is the scene's camera one that somebody else made?"""
+    return scene.camera is not None and scene.camera.type == "CAMERA" and scene.camera not in [q.camera for q in reel(scene.interloper_film)]
 
 
 class INTERLOPER_OT_next(Pick, Operator):
@@ -1461,6 +1531,8 @@ class INTERLOPER_PT_film(Side, Panel):
         r.scale_y = 1.6
         r.operator("interloper.clip", text="Import and cut people out", icon="OUTLINER_OB_ARMATURE").cut = True
         c.operator("interloper.clip", text="Only import a clip", icon="CAMERA_DATA")
+        if foreign(s) and camtrack.behind(s, s.camera):
+            c.operator("interloper.tracked", icon="CON_CAMERASOLVER")
         if not JOB and not f.clip:
             c.label(text="Or drag a clip in here", icon="IMPORT")
         if JOB:
@@ -1502,6 +1574,8 @@ class INTERLOPER_PT_bring(Side, Panel):
         k.prop(f, "plain", text="")
         for p in ("measure", "high", "down", "roll", "lens") if f.plain == "STILL" else ("ground",):
             k.prop(f, p)
+        if f.plain == "SCENE":
+            k.operator("interloper.tracked", icon="CON_CAMERASOLVER")
 
 
 class INTERLOPER_PT_people(Side, Panel):
@@ -1620,7 +1694,7 @@ class INTERLOPER_PT_video(Side, Panel):
             c.label(text="Shadows of people are best in Cycles", icon="INFO")
 
 
-CLASSES = (Shot, Film, INTERLOPER_AP_settings, INTERLOPER_OT_ai, INTERLOPER_OT_clip, INTERLOPER_OT_next, INTERLOPER_OT_row, INTERLOPER_OT_show_clip, INTERLOPER_OT_in_front, INTERLOPER_OT_drop, INTERLOPER_FH_clip, INTERLOPER_OT_land, INTERLOPER_OT_check,
+CLASSES = (Shot, Film, INTERLOPER_AP_settings, INTERLOPER_OT_ai, INTERLOPER_OT_clip, INTERLOPER_OT_tracked, INTERLOPER_OT_next, INTERLOPER_OT_row, INTERLOPER_OT_show_clip, INTERLOPER_OT_in_front, INTERLOPER_OT_drop, INTERLOPER_FH_clip, INTERLOPER_OT_land, INTERLOPER_OT_check,
            INTERLOPER_OT_move, INTERLOPER_OT_pin, INTERLOPER_OT_steady, INTERLOPER_OT_group, INTERLOPER_OT_hide_person, INTERLOPER_OT_take, INTERLOPER_OT_calm, INTERLOPER_OT_put_back, INTERLOPER_OT_cut, INTERLOPER_OT_level, INTERLOPER_OT_halt, INTERLOPER_OT_look, INTERLOPER_OT_render,
            INTERLOPER_PT_film, INTERLOPER_PT_bring, INTERLOPER_PT_people, INTERLOPER_PT_place, INTERLOPER_PT_video)
 
