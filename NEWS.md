@@ -1,11 +1,10 @@
-## Interloper 1.2.3
+## Interloper 1.3.0
 
-Shadows have whole feet.
+Bring the shot you tracked, and keep your scene as it is.
 
-- **The feet in the shadow look like feet.** The unseen body that throws the shadow had each foot in two thin halves, like two fingers. Now it is one foot with a heel, an instep and toes
-- **Your scenes get it too.** Open a scene made with an older version and its shadow bodies get the new feet. Nothing has to be cut out again, and how they move stays as it was
-
-New since 1.2.0: black hair no longer turns grey-blue, fast fingers keep their tips, and fast hands stay whole in film with 24 or 30 pictures a second.
+- **Use the tracked camera.** One button takes over a shot you tracked with Blender or any other tracker. It finds the clip behind the camera, starts at the right picture, and knows how the lens bends, so people stand where they were filmed right up to the edges
+- **Your scene settings stay.** With a tracked camera, frame range, frame rate, size and motion blur are left alone. For other clips, choose *Like my scene* for *Video size* and *Pictures a second*
+- **Other add-ons find your clip.** Every clip also lies in your file as an ordinary Blender movie clip, at its place on the timeline. It is not shown, and it is left out when the scene runs at another speed than the clip
 
 **Install:** download `interloper.zip` below and drag it into Blender 5.0 or newer. An older version is replaced. The AI files stay as they are. If a scene is open while you install, save it and open it again to get the new feet.
 
