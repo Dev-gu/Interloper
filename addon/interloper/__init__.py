@@ -11,6 +11,9 @@ PARTS = (film, fixer)
 def opened(*_):
     for s in bpy.data.scenes:
         film.stow(s.interloper_film, s)
+    for o in bpy.data.objects:  # files from an older version
+        if o.type == "MESH" and o.library is None and "interloper_body" in o:
+            film.person.refoot(o)
     listen()
 
 
